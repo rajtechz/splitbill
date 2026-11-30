@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getUserById = exports.updateLocationCurrency = exports.syncContacts = exports.uploadAvatar = exports.updateMe = exports.getMe = void 0;
+exports.deleteAccount = exports.getUserById = exports.updateLocationCurrency = exports.syncContacts = exports.uploadAvatar = exports.updateMe = exports.getMe = void 0;
 const store_js_1 = require("../data/store.js");
 const response_js_1 = require("../utils/response.js");
 const index_js_1 = require("../services/providers/index.js");
@@ -85,3 +85,15 @@ const getUserById = async (req, res) => {
     return (0, response_js_1.sendSuccess)(res, safeUser);
 };
 exports.getUserById = getUserById;
+const deleteAccount = async (req, res) => {
+    const currentUserId = req.user?.id;
+    if (!currentUserId) {
+        return (0, response_js_1.sendError)(res, 'Unauthorized', 401, 'UNAUTHORIZED');
+    }
+    const deleted = await store_js_1.store.deleteAccountAndAllData(currentUserId);
+    if (!deleted) {
+        return (0, response_js_1.sendError)(res, 'User account not found', 404, 'NOT_FOUND');
+    }
+    return (0, response_js_1.sendSuccess)(res, { deleted: true }, 'Account and all related data deleted permanently');
+};
+exports.deleteAccount = deleteAccount;

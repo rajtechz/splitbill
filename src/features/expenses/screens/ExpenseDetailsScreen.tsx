@@ -36,6 +36,19 @@ export const ExpenseDetailsScreen: React.FC = () => {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   const expense = expenses.find(e => e.id === expenseId);
+
+  // Security check: Only the person who created or paid for this expense is authorized to edit or delete it
+  const isPayerOrCreator = useMemo(() => {
+    if (!expense || !currentUser) return false;
+    const isCreator =
+      expense.createdBy === currentUser.id ||
+      isUserMatch({ userId: expense.createdBy, name: expense.createdBy }, currentUser);
+    const isPayer = expense.participants.some(
+      p => p.paidAmount > 0 && isUserMatch(p, currentUser)
+    );
+    return isCreator || isPayer;
+  }, [expense, currentUser]);
+
   if (!expense) {
     return (
       <View style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -62,18 +75,6 @@ export const ExpenseDetailsScreen: React.FC = () => {
   const userNet = (userParticipant?.paidAmount || 0) - (userParticipant?.shareAmount || 0);
   const isNetPositive = userNet > 0;
   const isNetZero = !userParticipant || Math.abs(userNet) < 0.01;
-
-  // Security check: Only the person who created or paid for this expense is authorized to edit or delete it
-  const isPayerOrCreator = useMemo(() => {
-    if (!currentUser) return false;
-    const isCreator =
-      expense.createdBy === currentUser.id ||
-      isUserMatch({ userId: expense.createdBy, name: expense.createdBy }, currentUser);
-    const isPayer = expense.participants.some(
-      p => p.paidAmount > 0 && isUserMatch(p, currentUser)
-    );
-    return isCreator || isPayer;
-  }, [expense, currentUser]);
 
   const payerParticipant = expense.participants.find(p => p.paidAmount > 0) || expense.participants[0];
 
@@ -211,9 +212,9 @@ export const ExpenseDetailsScreen: React.FC = () => {
         </Text>
         {expense.participants
           .filter(p => p.paidAmount > 0)
-          .map(p => (
+          .map((p, idx) => (
             <View
-              key={p.userId}
+              key={`payer-${p.userId}-${idx}`}
               style={[
                 styles.participantRow,
                 {
@@ -247,14 +248,14 @@ export const ExpenseDetailsScreen: React.FC = () => {
         >
           SPLIT BREAKDOWN ({expense.splitMethod.toUpperCase()})
         </Text>
-        {expense.participants.map(p => {
+        {expense.participants.map((p, idx) => {
           const pNet = p.paidAmount - p.shareAmount;
           const isPos = pNet > 0;
           const isZero = Math.abs(pNet) < 0.01;
 
           return (
             <View
-              key={p.userId}
+              key={`split-${p.userId}-${idx}`}
               style={[
                 styles.participantRow,
                 {

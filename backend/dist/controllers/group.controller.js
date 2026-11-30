@@ -4,17 +4,55 @@ exports.removeMember = exports.addMember = exports.deleteGroup = exports.updateG
 const store_js_1 = require("../data/store.js");
 const response_js_1 = require("../utils/response.js");
 const balance_service_js_1 = require("../services/balance.service.js");
+const normalizePhone10 = (phone) => {
+    if (!phone)
+        return '';
+    const digits = phone.replace(/\D/g, '');
+    return digits.length >= 10 ? digits.slice(-10) : digits;
+};
+const isUserInGroup = (group, userId) => {
+    if (group.createdBy === userId)
+        return true;
+    const currentUser = store_js_1.store.findUserById(userId);
+    const currentEmail = currentUser?.email?.trim().toLowerCase();
+    const currentPhone = normalizePhone10(currentUser?.phoneNumber);
+    const friends = store_js_1.store.getFriends();
+    return group.members.some(m => {
+        if (m.userId === userId)
+            return true;
+        if (currentEmail && m.email && m.email.trim().toLowerCase() === currentEmail) {
+            return true;
+        }
+        if (currentPhone || currentEmail) {
+            const matchedFriend = friends.find(f => f.id === m.userId || f.userId === m.userId);
+            if (matchedFriend) {
+                if (currentEmail &&
+                    matchedFriend.email &&
+                    matchedFriend.email.trim().toLowerCase() === currentEmail) {
+                    return true;
+                }
+                if (currentPhone &&
+                    normalizePhone10(matchedFriend.phoneNumber) === currentPhone) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    });
+};
 const getGroups = async (req, res) => {
-    (0, balance_service_js_1.recalculateBalances)(req.user?.id || 'usr_me');
-    const groups = store_js_1.store.getGroups();
+    const currentUserId = req.user?.id || 'usr_me';
+    (0, balance_service_js_1.recalculateBalances)(currentUserId);
+    const groups = store_js_1.store.getGroups().filter(g => isUserInGroup(g, currentUserId));
     return (0, response_js_1.sendSuccess)(res, groups);
 };
 exports.getGroups = getGroups;
 const getGroupById = async (req, res) => {
+    const currentUserId = req.user?.id || 'usr_me';
     const { id } = req.params;
-    (0, balance_service_js_1.recalculateBalances)(req.user?.id || 'usr_me');
+    (0, balance_service_js_1.recalculateBalances)(currentUserId);
     const group = store_js_1.store.findGroupById(id);
-    if (!group) {
+    if (!group || !isUserInGroup(group, currentUserId)) {
         return (0, response_js_1.sendError)(res, `Group ${id} not found`, 404, 'GROUP_NOT_FOUND');
     }
     return (0, response_js_1.sendSuccess)(res, group);
@@ -100,11 +138,25 @@ const addMember = async (req, res) => {
     if (!memberData.userId || !memberData.name) {
         return (0, response_js_1.sendError)(res, 'Member userId and name are required', 400, 'VALIDATION_ERROR');
     }
+    // Resolve real registered user if memberData was a friend/contact reference
+    let resolvedUserId = memberData.userId;
+    let resolvedEmail = memberData.email || '';
+    const friendRecord = store_js_1.store
+        .getFriends()
+        .find(f => f.id === memberData.userId || f.userId === memberData.userId);
+    const matchedUser = store_js_1.store.findUserById(memberData.userId) ||
+        (resolvedEmail ? store_js_1.store.findUserByEmail(resolvedEmail) : undefined) ||
+        (friendRecord?.email ? store_js_1.store.findUserByEmail(friendRecord.email) : undefined) ||
+        (friendRecord?.phoneNumber ? store_js_1.store.findUserByPhone(friendRecord.phoneNumber) : undefined);
+    if (matchedUser) {
+        resolvedUserId = matchedUser.id;
+        resolvedEmail = resolvedEmail || matchedUser.email || '';
+    }
     const member = {
-        userId: memberData.userId,
+        userId: resolvedUserId,
         name: memberData.name,
-        email: memberData.email || '',
-        avatarUrl: memberData.avatarUrl,
+        email: resolvedEmail,
+        avatarUrl: memberData.avatarUrl || matchedUser?.avatarUrl,
         role: memberData.role || 'member',
         joinedAt: new Date().toISOString(),
         netBalance: 0,

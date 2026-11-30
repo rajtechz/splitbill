@@ -19,6 +19,7 @@ interface AuthState {
   register: (name: string, email: string, phone?: string, password?: string) => Promise<boolean>;
   logout: () => Promise<void>;
   forceLogout: () => Promise<void>;
+  deleteAccount: () => Promise<boolean>;
   updateUser: (updated: Partial<User>) => void;
   setError: (err: string | null, code?: string | null) => void;
   upgradeToPro: (plan?: 'monthly' | 'annual') => Promise<void>;
@@ -185,6 +186,41 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     });
     if (__DEV__) {
       console.log('🔒 [AUTH] Session expired or refresh token unavailable. Redirected to Login.');
+    }
+  },
+
+  deleteAccount: async () => {
+    set({ isLoading: true, error: null });
+    try {
+      await repository.deleteAccount();
+      await storage.clearAuth();
+      const cacheKeys = [
+        storage.STORAGE_KEYS.GROUPS_CACHE,
+        storage.STORAGE_KEYS.EXPENSES_CACHE,
+        storage.STORAGE_KEYS.FRIENDS_CACHE,
+        storage.STORAGE_KEYS.ACTIVITIES_CACHE,
+        storage.STORAGE_KEYS.SETTLEMENTS_CACHE,
+        storage.STORAGE_KEYS.OFFLINE_MUTATION_QUEUE,
+        storage.STORAGE_KEYS.WALLET_STATE,
+      ];
+      await Promise.all(cacheKeys.map(k => storage.removeItem(k)));
+      try {
+        const { useAppStore } = await import('./useAppStore');
+        useAppStore.getState().resetData();
+      } catch {}
+      set({
+        isAuthenticated: false,
+        currentUser: null,
+        isPro: false,
+        isLoading: false,
+        error: null,
+        errorCode: null,
+      });
+      return true;
+    } catch (e: any) {
+      const msg = e?.message || 'Failed to delete account. Please try again.';
+      set({ isLoading: false, error: msg });
+      return false;
     }
   },
 

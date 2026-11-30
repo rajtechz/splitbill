@@ -46,6 +46,11 @@ export class HttpRepository implements ISplitMateRepository {
     return extractData<any>(res);
   }
 
+  async deleteAccount(): Promise<{ deleted: boolean }> {
+    const res = await apiClient.delete('/users/me');
+    return extractData<{ deleted: boolean }>(res);
+  }
+
   // Groups
   async getGroups(): Promise<Group[]> {
     const res = await apiClient.get('/groups');

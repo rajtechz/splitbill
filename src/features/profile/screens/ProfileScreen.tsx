@@ -12,10 +12,12 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../../app/navigation/types';
 import { useTheme } from '../../../theme';
 import { useAuthStore } from '../../../store/useAuthStore';
+import { triggerGlobalAlert } from '../../../context/AlertContext';
 import { AppHeader } from '../../../components/common/AppHeader';
 import { Avatar } from '../../../components/avatars/Avatar';
 import { Icon } from '../../../components/common/Icon';
 import { ConfirmationModal } from '../../../components/modals/ConfirmationModal';
+import { DeleteAccountModal } from '../../../components/modals/DeleteAccountModal';
 import { BackendSettingsModal } from '../../../components/modals/BackendSettingsModal';
 import { PhotoPickerModal } from '../../../components/modals/PhotoPickerModal';
 import { PinSetupModal } from '../../../components/modals/PinSetupModal';
@@ -32,13 +34,14 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 export const ProfileScreen: React.FC = () => {
   const navigation = useNavigation<NavigationProp>();
   const { colors, typography, spacing, borderRadius, shadows, setMode, isDark } = useTheme();
-  const { currentUser, logout, isPro, toggleProDev, updateUser } = useAuthStore();
+  const { currentUser, logout, deleteAccount, isPro, toggleProDev, updateUser } = useAuthStore();
   const { isPinEnabled, disablePin } = useSecurityStore();
   // [FUTURE UPDATE: SplitMate Digital Wallet]
   // const walletBalance = useWalletStore(state => state.balance);
 
   const [pushEnabled, setPushEnabled] = useState(true);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [showDeleteAccountModal, setShowDeleteAccountModal] = useState(false);
   const [showBackendModal, setShowBackendModal] = useState(false);
   const [showPhotoModal, setShowPhotoModal] = useState(false);
   const [showPinModal, setShowPinModal] = useState(false);
@@ -64,6 +67,26 @@ export const ProfileScreen: React.FC = () => {
   const handleLogout = async () => {
     setShowLogoutModal(false);
     await logout();
+  };
+
+  const handleDeleteAccount = async () => {
+    const ok = await deleteAccount();
+    setShowDeleteAccountModal(false);
+    if (ok) {
+      triggerGlobalAlert({
+        title: 'Account Deleted',
+        message: 'Your account and all related data have been permanently deleted.',
+        variant: 'success',
+        confirmText: 'OK',
+      });
+    } else {
+      triggerGlobalAlert({
+        title: 'Delete Failed',
+        message: useAuthStore.getState().error || 'Could not delete account. Please try again.',
+        variant: 'danger',
+        confirmText: 'OK',
+      });
+    }
   };
 
   const currentCurrency = currentUser?.defaultCurrency || 'INR';
@@ -494,6 +517,26 @@ export const ProfileScreen: React.FC = () => {
           </Text>
         </TouchableOpacity>
 
+        {/* Delete Account Button */}
+        <TouchableOpacity
+          activeOpacity={0.8}
+          onPress={() => setShowDeleteAccountModal(true)}
+          style={[
+            styles.logoutBtn,
+            {
+              backgroundColor: 'transparent',
+              borderColor: colors.danger,
+              borderRadius: borderRadius.md,
+              marginTop: 12,
+            },
+          ]}
+        >
+          <Icon name="trash" size={18} color={colors.danger} />
+          <Text style={[typography.buttonMedium, { color: colors.danger, marginLeft: 8 }]}>
+            Delete Account & All Data
+          </Text>
+        </TouchableOpacity>
+
         <Text
           style={[
             typography.caption,
@@ -513,6 +556,15 @@ export const ProfileScreen: React.FC = () => {
         isDestructive
         onConfirm={handleLogout}
         onCancel={() => setShowLogoutModal(false)}
+      />
+
+      {/* Delete Account 2-Step Flow */}
+      <DeleteAccountModal
+        visible={showDeleteAccountModal}
+        userName={currentUser?.name}
+        userContact={currentUser?.email || currentUser?.phoneNumber}
+        onConfirmDelete={handleDeleteAccount}
+        onCancel={() => setShowDeleteAccountModal(false)}
       />
 
       {/* Backend & Server Integration Modal */}

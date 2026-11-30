@@ -67,6 +67,7 @@ export interface ISplitMateRepository {
   syncContacts(contacts: Array<{ name: string; phoneNumber?: string; email?: string }>): Promise<any>;
   updateLocationCurrency(countryCode: string): Promise<any>;
   markAllNotificationsAsRead(): Promise<void>;
+  deleteAccount(): Promise<{ deleted: boolean }>;
 
   // Security & Config
   setupMpin(pin: string): Promise<boolean>;
@@ -558,6 +559,17 @@ class LocalPersistentRepository implements ISplitMateRepository {
     await this.persistState();
   }
 
+  async deleteAccount(): Promise<{ deleted: boolean }> {
+    this.groups = [];
+    this.friends = [];
+    this.expenses = [];
+    this.settlements = [];
+    this.activities = [];
+    this.notifications = [];
+    await this.persistState();
+    return { deleted: true };
+  }
+
   // Security & Config
   async setupMpin(): Promise<boolean> {
     return true;
@@ -726,6 +738,10 @@ export class HybridSplitMateRepository implements ISplitMateRepository {
 
   markAllNotificationsAsRead(): Promise<void> {
     return this.executeWithFallback(r => r.markAllNotificationsAsRead(), 'markAllNotificationsAsRead');
+  }
+
+  deleteAccount(): Promise<{ deleted: boolean }> {
+    return this.executeWithFallback(r => r.deleteAccount(), 'deleteAccount');
   }
 
   // Security & Config

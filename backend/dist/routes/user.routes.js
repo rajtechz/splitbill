@@ -6,6 +6,7 @@ const auth_middleware_js_1 = require("../middleware/auth.middleware.js");
 const router = (0, express_1.Router)();
 router.get('/me', auth_middleware_js_1.requireAuth, user_controller_js_1.getMe);
 router.patch('/me', auth_middleware_js_1.requireAuth, user_controller_js_1.updateMe);
+router.delete('/me', auth_middleware_js_1.requireAuth, user_controller_js_1.deleteAccount);
 router.post('/me/avatar', auth_middleware_js_1.optionalAuth, user_controller_js_1.uploadAvatar);
 router.post('/sync-contacts', auth_middleware_js_1.optionalAuth, user_controller_js_1.syncContacts);
 router.post('/me/location-currency', auth_middleware_js_1.optionalAuth, user_controller_js_1.updateLocationCurrency);

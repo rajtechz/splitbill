@@ -7,7 +7,7 @@ import {
   TouchableOpacity,
   Animated,
   TouchableWithoutFeedback,
-  Dimensions,
+  useWindowDimensions,
   Platform,
 } from 'react-native';
 import { useTheme } from '../../theme';
@@ -38,8 +38,6 @@ export interface CustomAlertModalProps {
   onClose?: () => void;
 }
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-
 export const CustomAlertModal: React.FC<CustomAlertModalProps> = ({
   visible,
   title,
@@ -57,6 +55,8 @@ export const CustomAlertModal: React.FC<CustomAlertModalProps> = ({
   onClose,
 }) => {
   const { colors, typography, borderRadius, isDark } = useTheme();
+  const { width: windowWidth } = useWindowDimensions();
+  const cardWidth = Math.min(windowWidth - 40, 380);
 
   const scaleAnim = useRef(new Animated.Value(0.9)).current;
   const opacityAnim = useRef(new Animated.Value(0)).current;
@@ -191,6 +191,7 @@ export const CustomAlertModal: React.FC<CustomAlertModalProps> = ({
               style={[
                 styles.modalCard,
                 {
+                  width: cardWidth,
                   backgroundColor: colors.surface,
                   borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : colors.border,
                   borderRadius: borderRadius.xl,
@@ -228,68 +229,79 @@ export const CustomAlertModal: React.FC<CustomAlertModalProps> = ({
               ) : null}
 
               {/* Action Buttons */}
-              <View
-                style={[
-                  styles.buttonRow,
-                  resolvedButtons.length > 2 && styles.buttonCol,
-                ]}
-              >
-                {resolvedButtons.map((btn, idx) => {
-                  const isCancel = btn.style === 'cancel';
-                  const isDestruct = btn.style === 'destructive';
+              {(() => {
+                const shouldStack =
+                  resolvedButtons.length > 2 ||
+                  windowWidth < 360 ||
+                  resolvedButtons.some(b => b.text.length > 13);
+                return (
+                  <View
+                    style={[
+                      styles.buttonRow,
+                      shouldStack && styles.buttonCol,
+                    ]}
+                  >
+                    {resolvedButtons.map((btn, idx) => {
+                      const isCancel = btn.style === 'cancel';
+                      const isDestruct = btn.style === 'destructive';
 
-                  let bg = colors.primary;
-                  let textColor = colors.textInverse;
-                  let border = 'transparent';
+                      let bg = colors.primary;
+                      let textColor = colors.textInverse;
+                      let border = 'transparent';
 
-                  if (isCancel) {
-                    bg = isDark ? colors.surfaceVariant : colors.backgroundSecondary;
-                    textColor = colors.textPrimary;
-                    border = colors.border;
-                  } else if (isDestruct) {
-                    bg = colors.danger;
-                    textColor = '#FFFFFF';
-                  }
+                      if (isCancel) {
+                        bg = isDark ? colors.surfaceVariant : colors.backgroundSecondary;
+                        textColor = colors.textPrimary;
+                        border = colors.border;
+                      } else if (isDestruct) {
+                        bg = colors.danger;
+                        textColor = '#FFFFFF';
+                      }
 
-                  return (
-                    <TouchableOpacity
-                      key={`alert-btn-${idx}`}
-                      activeOpacity={0.8}
-                      onPress={() => {
-                        const action = btn.onPress;
-                        if (onClose) onClose();
-                        if (action && action !== onClose) {
-                          setTimeout(() => {
-                            action();
-                          }, 120);
-                        }
-                      }}
-                      style={[
-                        styles.actionButton,
-                        {
-                          backgroundColor: bg,
-                          borderColor: border,
-                          borderRadius: borderRadius.md,
-                        },
-                        resolvedButtons.length === 2 && styles.actionButtonFlex,
-                        resolvedButtons.length > 2 && { width: '100%', marginBottom: 8 },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          typography.buttonLarge,
-                          {
-                            color: textColor,
-                            fontWeight: isCancel ? '600' : '700',
-                          },
-                        ]}
-                      >
-                        {btn.text}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
+                      return (
+                        <TouchableOpacity
+                          key={`alert-btn-${idx}`}
+                          activeOpacity={0.8}
+                          onPress={() => {
+                            const action = btn.onPress;
+                            if (onClose) onClose();
+                            if (action && action !== onClose) {
+                              setTimeout(() => {
+                                action();
+                              }, 120);
+                            }
+                          }}
+                          style={[
+                            styles.actionButton,
+                            {
+                              backgroundColor: bg,
+                              borderColor: border,
+                              borderRadius: borderRadius.md,
+                            },
+                            !shouldStack && resolvedButtons.length === 2 && styles.actionButtonFlex,
+                            shouldStack && { width: '100%' },
+                          ]}
+                        >
+                          <Text
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            style={[
+                              typography.buttonLarge,
+                              {
+                                color: textColor,
+                                fontWeight: isCancel ? '600' : '700',
+                                textAlign: 'center',
+                              },
+                            ]}
+                          >
+                            {btn.text}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                );
+              })()}
             </Animated.View>
           </TouchableWithoutFeedback>
         </Animated.View>
@@ -306,11 +318,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   modalCard: {
-    width: Math.min(SCREEN_WIDTH - 48, 380),
     borderWidth: 1,
     paddingTop: 28,
     paddingBottom: 24,
-    paddingHorizontal: 24,
+    paddingHorizontal: 22,
     alignItems: 'center',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 12 },
@@ -365,9 +376,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   actionButton: {
-    height: 48,
-    minWidth: 120,
-    paddingHorizontal: 20,
+    minHeight: 48,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
