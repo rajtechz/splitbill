@@ -35,11 +35,18 @@ export function isUserMatch(
     }
   }
 
-  // 3. Phone number match
+  // 3. Phone number match (exact digits or last 10 digits)
   if (target.phoneNumber && current.phoneNumber) {
     const cleanTarget = target.phoneNumber.replace(/[^0-9]/g, '');
     const cleanCurrent = current.phoneNumber.replace(/[^0-9]/g, '');
-    if (cleanTarget && cleanCurrent && cleanTarget === cleanCurrent) {
+    if (
+      cleanTarget &&
+      cleanCurrent &&
+      (cleanTarget === cleanCurrent ||
+        (cleanTarget.length >= 10 &&
+          cleanCurrent.length >= 10 &&
+          cleanTarget.slice(-10) === cleanCurrent.slice(-10)))
+    ) {
       return true;
     }
   }

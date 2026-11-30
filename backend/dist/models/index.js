@@ -151,6 +151,8 @@ const SettlementSchema = new mongoose_1.Schema({
     referenceNumber: { type: String },
     notes: { type: String },
     receiptUri: { type: String },
+    receiptFileName: { type: String },
+    receiptMimeType: { type: String },
     createdAt: { type: String, required: true },
 }, { timestamps: false, versionKey: false });
 // 6. Activity Schema

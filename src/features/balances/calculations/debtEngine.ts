@@ -16,13 +16,44 @@ export function calculateBalances(
   expenses: Expense[],
   settlements: Settlement[] = [],
   currency: CurrencyCode = 'INR',
-  currentUser?: UserLike | null
+  currentUser?: UserLike | null,
+  friends: Friend[] = []
 ): Record<string, ParticipantNetBalance> {
   const balances: Record<string, { userName: string; netMinor: number }> = {};
+
+  // Build canonical userId map from friends (merges duplicate friend records sharing email or name)
+  const canonicalByEmail = new Map<string, string>();
+  const canonicalByName = new Map<string, string>();
+  const canonicalById = new Map<string, string>();
+  for (const f of friends) {
+    const emailKey = f.email?.trim().toLowerCase();
+    const nameKey = f.name?.trim().toLowerCase();
+    let canonical = f.userId;
+    if (emailKey && canonicalByEmail.has(emailKey)) {
+      canonical = canonicalByEmail.get(emailKey)!;
+    } else if (nameKey && canonicalByName.has(nameKey)) {
+      canonical = canonicalByName.get(nameKey)!;
+    } else {
+      if (emailKey) canonicalByEmail.set(emailKey, canonical);
+      if (nameKey) canonicalByName.set(nameKey, canonical);
+    }
+    canonicalById.set(f.userId, canonical);
+  }
 
   const resolveUserId = (p: { userId: string; name: string; email?: string }): string => {
     if (currentUser && isUserMatch(p, currentUser)) {
       return currentUser.id || currentUser.userId || p.userId;
+    }
+    if (canonicalById.has(p.userId)) {
+      return canonicalById.get(p.userId)!;
+    }
+    const emailKey = p.email?.trim().toLowerCase();
+    if (emailKey && canonicalByEmail.has(emailKey)) {
+      return canonicalByEmail.get(emailKey)!;
+    }
+    const nameKey = p.name?.trim().toLowerCase();
+    if (nameKey && canonicalByName.has(nameKey)) {
+      return canonicalByName.get(nameKey)!;
     }
     return p.userId;
   };
@@ -118,9 +149,10 @@ export function simplifyDebts(
   expenses: Expense[],
   settlements: Settlement[] = [],
   currency: CurrencyCode = 'INR',
-  currentUser?: UserLike | null
+  currentUser?: UserLike | null,
+  friends: Friend[] = []
 ): SimplifiedDebt[] {
-  const netBalances = calculateBalances(expenses, settlements, currency, currentUser);
+  const netBalances = calculateBalances(expenses, settlements, currency, currentUser, friends);
 
   interface DebtorCreditor {
     userId: string;
@@ -230,7 +262,33 @@ export function getPeopleDebts(
   peopleYouOwe: PersonDebtDetail[];
   peopleWhoOweYou: PersonDebtDetail[];
 } {
-  const simplified = simplifyDebts(expenses, settlements, currency, currentUser);
+  // Partition expenses and settlements by groupId (plus '__direct__' for non-group)
+  // so that owing someone in Group A is not hidden by someone else owing you in Group B,
+  // while settlements with the same person still net cleanly across buckets.
+  const buckets = new Map<string, { expenses: Expense[]; settlements: Settlement[] }>();
+  const getBucket = (groupId?: string | null) => {
+    const key = groupId || '__direct__';
+    let b = buckets.get(key);
+    if (!b) {
+      b = { expenses: [], settlements: [] };
+      buckets.set(key, b);
+    }
+    return b;
+  };
+
+  for (const exp of expenses) {
+    getBucket(exp.groupId).expenses.push(exp);
+  }
+  for (const s of settlements) {
+    getBucket(s.groupId).settlements.push(s);
+  }
+
+  const simplified: SimplifiedDebt[] = [];
+  for (const bucket of buckets.values()) {
+    simplified.push(
+      ...simplifyDebts(bucket.expenses, bucket.settlements, currency, currentUser, friends)
+    );
+  }
 
   const enrichProfile = (
     targetUserId: string,
@@ -304,82 +362,65 @@ export function getPeopleDebts(
     };
   };
 
-  const youOweMap = new Map<string, PersonDebtDetail>();
-  const oweYouMap = new Map<string, PersonDebtDetail>();
+  // Accumulate signed net per person across all group/direct buckets:
+  // positive => they owe currentUser; negative => currentUser owes them.
+  const personNetMap = new Map<
+    string,
+    { userId: string; name: string; net: number; currency: CurrencyCode }
+  >();
 
-  // Process simplified debts
   for (const debt of simplified) {
     if (currentUser && isUserMatch({ userId: debt.fromUserId, name: debt.fromUserName }, currentUser)) {
-      // Current user owes debt.toUserId / debt.toUserName
       const key = (debt.toUserId || debt.toUserName).toLowerCase();
-      const existing = youOweMap.get(key);
-      const profile = enrichProfile(debt.toUserId, debt.toUserName);
-      const newAmount = (existing?.amount || 0) + debt.amount;
-
-      youOweMap.set(key, {
+      const existing = personNetMap.get(key);
+      personNetMap.set(key, {
         userId: debt.toUserId,
         name: debt.toUserName,
-        amount: Math.round(newAmount * 100) / 100,
+        net: (existing?.net || 0) - debt.amount,
         currency: debt.currency,
-        ...profile,
       });
     } else if (currentUser && isUserMatch({ userId: debt.toUserId, name: debt.toUserName }, currentUser)) {
-      // debt.fromUserId / debt.fromUserName owes current user
       const key = (debt.fromUserId || debt.fromUserName).toLowerCase();
-      const existing = oweYouMap.get(key);
-      const profile = enrichProfile(debt.fromUserId, debt.fromUserName);
-      const newAmount = (existing?.amount || 0) + debt.amount;
-
-      oweYouMap.set(key, {
+      const existing = personNetMap.get(key);
+      personNetMap.set(key, {
         userId: debt.fromUserId,
         name: debt.fromUserName,
-        amount: Math.round(newAmount * 100) / 100,
+        net: (existing?.net || 0) + debt.amount,
         currency: debt.currency,
-        ...profile,
       });
     }
   }
 
-  // Merge any friends who have non-zero netBalance not already in the maps
-  for (const f of friends) {
-    if (f.netBalance < 0) {
-      const key = (f.userId || f.name).toLowerCase();
-      if (!youOweMap.has(key)) {
-        youOweMap.set(key, {
-          userId: f.userId,
-          name: f.name,
-          amount: Math.round(Math.abs(f.netBalance) * 100) / 100,
-          currency: f.currency,
-          avatarUrl: f.avatarUrl,
-          email: f.email,
-          phoneNumber: f.phoneNumber,
-          upiId: f.upiId || `${f.name.toLowerCase().replace(/[^a-z0-9]/g, '')}@okaxis`,
-          isFriend: true,
-          friendId: f.id,
-        });
-      }
-    } else if (f.netBalance > 0) {
-      const key = (f.userId || f.name).toLowerCase();
-      if (!oweYouMap.has(key)) {
-        oweYouMap.set(key, {
-          userId: f.userId,
-          name: f.name,
-          amount: Math.round(f.netBalance * 100) / 100,
-          currency: f.currency,
-          avatarUrl: f.avatarUrl,
-          email: f.email,
-          phoneNumber: f.phoneNumber,
-          upiId: f.upiId || `${f.name.toLowerCase().replace(/[^a-z0-9]/g, '')}@okaxis`,
-          isFriend: true,
-          friendId: f.id,
-        });
-      }
+  const peopleYouOwe: PersonDebtDetail[] = [];
+  const peopleWhoOweYou: PersonDebtDetail[] = [];
+
+  for (const entry of personNetMap.values()) {
+    const roundedNet = Math.round(entry.net * 100) / 100;
+    if (Math.abs(roundedNet) < 0.01) continue;
+
+    const profile = enrichProfile(entry.userId, entry.name);
+    if (roundedNet < 0) {
+      peopleYouOwe.push({
+        userId: entry.userId,
+        name: entry.name,
+        amount: Math.abs(roundedNet),
+        currency: entry.currency,
+        ...profile,
+      });
+    } else {
+      peopleWhoOweYou.push({
+        userId: entry.userId,
+        name: entry.name,
+        amount: roundedNet,
+        currency: entry.currency,
+        ...profile,
+      });
     }
   }
 
   return {
-    peopleYouOwe: Array.from(youOweMap.values()),
-    peopleWhoOweYou: Array.from(oweYouMap.values()),
+    peopleYouOwe,
+    peopleWhoOweYou,
   };
 }
 

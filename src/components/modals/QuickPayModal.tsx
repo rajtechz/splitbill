@@ -6,12 +6,12 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  Alert,
   ActivityIndicator,
   Share,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme';
+import { useAlert } from '../../context/AlertContext';
 import { Icon } from '../common/Icon';
 import { Avatar } from '../avatars/Avatar';
 import { formatMoney } from '../../utils/money';
@@ -19,6 +19,8 @@ import { initiateUpiTransfer } from '../../utils/upi';
 import { PersonDebtDetail } from '../../features/balances/calculations/debtEngine';
 import { useAppStore } from '../../store/useAppStore';
 import { useAuthStore } from '../../store/useAuthStore';
+import { ProofAttachmentPicker } from '../inputs/ProofAttachmentPicker';
+import { PickedProofFile } from '../../services/native/proofPickerService';
 
 interface QuickPayModalProps {
   visible: boolean;
@@ -35,16 +37,21 @@ export const QuickPayModal: React.FC<QuickPayModalProps> = ({
 }) => {
   const insets = useSafeAreaInsets();
   const { colors, typography, spacing, borderRadius, shadows } = useTheme();
+  const { showAlert } = useAlert();
   const currentUser = useAuthStore(state => state.currentUser);
   const { recordSettlement } = useAppStore();
 
   const [upiId, setUpiId] = useState('');
+  const [proofFile, setProofFile] = useState<PickedProofFile | null>(null);
+  const [proofError, setProofError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [paymentDone, setPaymentDone] = useState(false);
 
   useEffect(() => {
     if (person) {
       setUpiId(person.upiId || `${person.name.toLowerCase().replace(/[^a-z0-9]/g, '')}@okaxis`);
+      setProofFile(null);
+      setProofError(false);
       setPaymentDone(false);
     }
   }, [person]);
@@ -54,7 +61,12 @@ export const QuickPayModal: React.FC<QuickPayModalProps> = ({
   const handleLaunchUpi = async () => {
     const cleanUpi = upiId.trim();
     if (!cleanUpi || !cleanUpi.includes('@')) {
-      Alert.alert('Invalid UPI ID', 'Please enter a valid UPI address (e.g. name@okaxis or 9876543210@upi).');
+      showAlert({
+        title: 'Invalid UPI ID',
+        message: 'Please enter a valid UPI address (e.g. name@okaxis or 9876543210@upi).',
+        variant: 'warning',
+        confirmText: 'OK',
+      });
       return;
     }
 
@@ -67,22 +79,34 @@ export const QuickPayModal: React.FC<QuickPayModalProps> = ({
 
     if (opened) {
       // Suggest clearing after returning from UPI
-      Alert.alert(
-        'Payment Initiated',
-        `Did your transfer of ${formatMoney(person.amount, person.currency)} to ${person.name} succeed?`,
-        [
+      showAlert({
+        title: 'Payment Initiated',
+        message: `Did your transfer of ${formatMoney(person.amount, person.currency)} to ${person.name} succeed?`,
+        variant: 'confirm',
+        buttons: [
           { text: 'Not Yet', style: 'cancel' },
           {
             text: 'Yes, Mark Settled',
             style: 'default',
             onPress: () => handleMarkSettled('UPI'),
           },
-        ]
-      );
+        ],
+      });
     }
   };
 
   const handleMarkSettled = async (method: 'UPI' | 'Cash' = 'UPI') => {
+    if (!proofFile) {
+      setProofError(true);
+      showAlert({
+        title: 'Payment Proof Required',
+        message: 'Please attach at least one payment proof (screenshot, photo, PDF, or receipt document) before clearing this debt.',
+        variant: 'warning',
+        confirmText: 'OK',
+      });
+      return;
+    }
+
     setSubmitting(true);
     try {
       await recordSettlement({
@@ -96,24 +120,28 @@ export const QuickPayModal: React.FC<QuickPayModalProps> = ({
         status: 'CONFIRMED',
         upiId: method === 'UPI' ? upiId.trim() : undefined,
         notes: `Quick settlement with ${person.name}`,
+        receiptUri: proofFile.uri,
+        receiptBase64: proofFile.base64,
+        receiptMimeType: proofFile.mimeType,
+        receiptFileName: proofFile.fileName,
         date: new Date().toISOString(),
       });
 
       setPaymentDone(true);
-      Alert.alert(
-        'Payment Cleared 🎉',
-        `Successfully settled ${formatMoney(person.amount, person.currency)} with ${person.name}. Your ledger is updated!`,
-        [
-          {
-            text: 'Done',
-            onPress: () => {
-              onClose();
-            },
-          },
-        ]
-      );
+      onClose();
+      showAlert({
+        title: 'Payment Cleared 🎉',
+        message: `Successfully settled ${formatMoney(person.amount, person.currency)} with ${person.name}. Your ledger is updated!`,
+        variant: 'celebration',
+        confirmText: 'Done',
+      });
     } catch (e: any) {
-      Alert.alert('Error', e?.message || 'Could not record settlement. Please try again.');
+      showAlert({
+        title: 'Error',
+        message: e?.message || 'Could not record settlement. Please try again.',
+        variant: 'danger',
+        confirmText: 'OK',
+      });
     } finally {
       setSubmitting(false);
     }
@@ -275,11 +303,24 @@ export const QuickPayModal: React.FC<QuickPayModalProps> = ({
           <Text
             style={[
               typography.caption,
-              { color: colors.textMuted, textAlign: 'center', marginBottom: spacing.md },
+              { color: colors.textMuted, textAlign: 'center', marginBottom: spacing.sm },
             ]}
           >
             Supports Google Pay, PhonePe, Paytm, BHIM, CRED & Bank Apps
           </Text>
+
+          {/* Mandatory Payment Proof Attachment */}
+          <View style={{ marginBottom: spacing.md }}>
+            <ProofAttachmentPicker
+              compact
+              value={proofFile}
+              onChange={file => {
+                setProofFile(file);
+                if (file) setProofError(false);
+              }}
+              highlightError={proofError}
+            />
+          </View>
 
           {/* Mark as Paid (Instant Ledger Clearance) */}
           <TouchableOpacity

@@ -45,7 +45,7 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export const RootNavigator: React.FC = () => {
   const { isAuthenticated, initializeAuth } = useAuthStore();
-  const { loadInitialData } = useAppStore();
+  const { loadInitialData, refreshAll } = useAppStore();
   const { isPinEnabled, isLocked, initializeSecurity, lock } = useSecurityStore();
   const [showSplash, setShowSplash] = useState(true);
   const [hasPermissionsOnboarded, setHasPermissionsOnboarded] = useState<boolean | null>(null);
@@ -63,16 +63,26 @@ export const RootNavigator: React.FC = () => {
     const sub = AppState.addEventListener('change', nextAppState => {
       if (nextAppState === 'background') {
         lock();
+      } else if (nextAppState === 'active' && useAuthStore.getState().isAuthenticated) {
+        useAppStore.getState().refreshAll();
       }
     });
     return () => sub.remove();
   }, [initializeAuth, initializeSecurity, lock]);
 
   useEffect(() => {
-    if (isAuthenticated) {
-      loadInitialData();
-    }
-  }, [isAuthenticated, loadInitialData]);
+    if (!isAuthenticated) return;
+    loadInitialData();
+
+    // Live background sync every 5 seconds while app is active so cross-device updates appear immediately
+    const interval = setInterval(() => {
+      if (AppState.currentState === 'active' && useAuthStore.getState().isAuthenticated) {
+        refreshAll();
+      }
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [isAuthenticated, loadInitialData, refreshAll]);
 
   if (showSplash) {
     return <SplashScreen onFinish={() => setShowSplash(false)} />;

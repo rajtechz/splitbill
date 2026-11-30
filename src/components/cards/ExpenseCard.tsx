@@ -60,9 +60,13 @@ export const ExpenseCard: React.FC<ExpenseCardProps> = ({
   const topPayer = [...expense.participants].sort((a, b) => b.paidAmount - a.paidAmount)[0];
   const payerText = isUserMatch(topPayer, matchTarget) ? 'You paid' : `${topPayer?.name || 'Someone'} paid`;
 
+  const timestampSource = expense.date || expense.createdAt;
   let formattedDate = '';
+  let formattedTime = '';
   try {
-    formattedDate = format(new Date(expense.date), 'MMM d');
+    const parsed = new Date(timestampSource);
+    formattedDate = format(parsed, 'MMM d');
+    formattedTime = format(parsed, 'h:mm a');
   } catch {
     formattedDate = expense.date;
   }
@@ -85,11 +89,16 @@ export const ExpenseCard: React.FC<ExpenseCardProps> = ({
       ]}
     >
       <View style={styles.row}>
-        {/* Date block */}
+        {/* Date & Time block */}
         <View style={[styles.dateBlock, { backgroundColor: colors.surfaceVariant }]}>
-          <Text style={[typography.caption, { color: colors.textSecondary, fontWeight: '700' }]}>
+          <Text style={[typography.caption, { color: colors.textSecondary, fontWeight: '700', fontSize: 11 }]}>
             {formattedDate}
           </Text>
+          {formattedTime ? (
+            <Text style={{ color: colors.textMuted, fontSize: 9, fontWeight: '600', marginTop: 1 }}>
+              {formattedTime}
+            </Text>
+          ) : null}
         </View>
 
         {/* Category Icon */}
@@ -146,8 +155,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   dateBlock: {
-    width: 42,
-    height: 42,
+    minWidth: 54,
+    paddingHorizontal: 6,
+    height: 44,
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',

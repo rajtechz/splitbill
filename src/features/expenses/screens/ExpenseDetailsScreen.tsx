@@ -53,7 +53,7 @@ export const ExpenseDetailsScreen: React.FC = () => {
 
   let formattedDate = '';
   try {
-    formattedDate = format(new Date(expense.date), 'EEEE, MMMM d, yyyy');
+    formattedDate = format(new Date(expense.date || expense.createdAt), 'EEEE, MMMM d, yyyy • h:mm a');
   } catch {
     formattedDate = expense.date;
   }

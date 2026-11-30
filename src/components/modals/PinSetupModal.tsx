@@ -5,8 +5,8 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
-  Alert,
 } from 'react-native';
+import { triggerGlobalAlert } from '../../context/AlertContext';
 import { useTheme } from '../../theme';
 import { Icon } from '../common/Icon';
 import { useSecurityStore } from '../../store/useSecurityStore';
@@ -52,13 +52,15 @@ export const PinSetupModal: React.FC<PinSetupModalProps> = ({
         if (next === firstPin) {
           setTimeout(async () => {
             await setPin(next);
-            Alert.alert(
-              isForgotMode ? 'mPIN Reset Successfully' : 'mPIN Set Successfully',
-              `Your new 4-digit mPIN has been saved and updated on your account.`
-            );
             handleReset();
             onSuccess?.(next);
             onClose();
+            triggerGlobalAlert({
+              title: isForgotMode ? 'mPIN Reset Successfully' : 'mPIN Set Successfully',
+              message: 'Your new 4-digit mPIN has been saved and updated on your account.',
+              variant: 'success',
+              confirmText: 'Done',
+            });
           }, 150);
         } else {
           setError('mPINs do not match. Please try again.');

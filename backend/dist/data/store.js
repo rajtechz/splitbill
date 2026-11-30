@@ -61,8 +61,17 @@ class Store {
         return this.data.users.find(u => u.email.toLowerCase() === clean);
     }
     findUserByPhone(phone) {
-        const clean = phone.replace(/\s+/g, '');
-        return this.data.users.find(u => u.phoneNumber?.replace(/\s+/g, '') === clean);
+        const clean = phone.replace(/\D/g, '');
+        if (!clean)
+            return undefined;
+        return this.data.users.find(u => {
+            const uDigits = u.phoneNumber?.replace(/\D/g, '') || '';
+            if (!uDigits)
+                return false;
+            if (uDigits === clean)
+                return true;
+            return clean.length >= 10 && uDigits.length >= 10 && clean.slice(-10) === uDigits.slice(-10);
+        });
     }
     createUser(user) {
         this.data.users.push(user);

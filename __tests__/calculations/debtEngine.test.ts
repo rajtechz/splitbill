@@ -324,5 +324,127 @@ describe('Debt and Balance Calculation Engine', () => {
     expect(formatMoney(1100, 'INR')).toBe('₹1,100.00');
     expect(formatMoney(-1100, 'INR', { absolute: true })).toBe('₹1,100.00');
   });
+
+  it('merges duplicate friend IDs and clears debt to 0 without flipping on settlement', () => {
+    const exp: Expense = {
+      id: 'exp_priya',
+      title: 'Tea',
+      totalAmount: 350,
+      currency: 'INR',
+      date: '2026-11-30',
+      category: 'Food',
+      splitMethod: 'equally',
+      createdBy: 'usr_kd',
+      createdAt: '2026-11-30T10:00:00Z',
+      participants: [
+        { userId: 'usr_kd', name: 'KD', paidAmount: 350, shareAmount: 175, netBalance: 175 },
+        { userId: 'usr_priya_1', name: 'Priya Patel', paidAmount: 0, shareAmount: 175, netBalance: -175 },
+      ],
+    };
+
+    const friends: Friend[] = [
+      {
+        id: 'f1',
+        userId: 'usr_priya_1',
+        name: 'Priya Patel',
+        email: 'priya.patel@example.com',
+        netBalance: -175, // stale/inverted friend balance should not create phantom debt
+        currency: 'INR',
+        createdAt: '2026-11-30T00:00:00Z',
+      },
+      {
+        id: 'f2',
+        userId: 'usr_priya_2',
+        name: 'Priya Patel',
+        email: 'priya.patel@example.com',
+        netBalance: 0,
+        currency: 'INR',
+        createdAt: '2026-11-30T00:00:00Z',
+      },
+    ];
+
+    const settlement: Settlement = {
+      id: 'set_priya',
+      payerId: 'usr_priya_2',
+      payerName: 'Priya Patel',
+      receiverId: 'usr_kd',
+      receiverName: 'KD',
+      amount: 175,
+      currency: 'INR',
+      paymentMethod: 'UPI',
+      status: 'CONFIRMED',
+      date: '2026-11-30',
+      createdAt: '2026-11-30T12:00:00Z',
+    };
+
+    const currentUser = { id: 'usr_kd', name: 'KD', email: 'kd@example.com' };
+    const { peopleYouOwe, peopleWhoOweYou } = getPeopleDebts(
+      [exp],
+      [settlement],
+      friends,
+      [],
+      'INR',
+      currentUser
+    );
+
+    expect(peopleYouOwe).toHaveLength(0);
+    expect(peopleWhoOweYou).toHaveLength(0);
+  });
+
+  it('preserves group owe amount separately when another group owes you more', () => {
+    const expFlat: Expense = {
+      id: 'exp_flat',
+      title: 'Flat rent',
+      groupId: 'grp_flat',
+      groupName: 'flat rent',
+      totalAmount: 2400,
+      currency: 'INR',
+      date: '2026-11-30',
+      category: 'Rent',
+      splitMethod: 'equally',
+      createdBy: 'usr_rohan',
+      createdAt: '2026-11-30T10:00:00Z',
+      participants: [
+        { userId: 'usr_rohan', name: 'Rohan', paidAmount: 2400, shareAmount: 1200, netBalance: 1200 },
+        { userId: 'usr_kd', name: 'KD', paidAmount: 0, shareAmount: 1200, netBalance: -1200 },
+      ],
+    };
+
+    const expManali: Expense = {
+      id: 'exp_manali',
+      title: 'Hotel',
+      groupId: 'grp_manali',
+      groupName: 'Manali',
+      totalAmount: 4000,
+      currency: 'INR',
+      date: '2026-11-30',
+      category: 'Travel',
+      splitMethod: 'equally',
+      createdBy: 'usr_kd',
+      createdAt: '2026-11-30T11:00:00Z',
+      participants: [
+        { userId: 'usr_kd', name: 'KD', paidAmount: 4000, shareAmount: 2000, netBalance: 2000 },
+        { userId: 'usr_priya', name: 'Priya', paidAmount: 0, shareAmount: 2000, netBalance: -2000 },
+      ],
+    };
+
+    const currentUser = { id: 'usr_kd', name: 'KD', email: 'kd@example.com' };
+    const { peopleYouOwe, peopleWhoOweYou } = getPeopleDebts(
+      [expFlat, expManali],
+      [],
+      [],
+      [],
+      'INR',
+      currentUser
+    );
+
+    expect(peopleYouOwe).toHaveLength(1);
+    expect(peopleYouOwe[0].name).toBe('Rohan');
+    expect(peopleYouOwe[0].amount).toBe(1200);
+
+    expect(peopleWhoOweYou).toHaveLength(1);
+    expect(peopleWhoOweYou[0].name).toBe('Priya');
+    expect(peopleWhoOweYou[0].amount).toBe(2000);
+  });
 });
 

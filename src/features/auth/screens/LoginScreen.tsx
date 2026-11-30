@@ -131,10 +131,10 @@ export const LoginScreen: React.FC = () => {
             style={styles.brandLogoImage}
             resizeMode="cover"
           />
-          <Text style={[typography.h1, { color: colors.textPrimary, marginTop: 16 }]}>
+          <Text style={[typography.h1, { color: colors.textPrimary, fontSize: 32, lineHeight: 38, fontWeight: '800', marginTop: 16 }]}>
             SplitMate
           </Text>
-          <Text style={[typography.bodyMedium, { color: colors.textSecondary, marginTop: 4 }]}>
+          <Text style={[typography.bodyLarge, { color: colors.textSecondary, fontSize: 15, lineHeight: 22, marginTop: 6, textAlign: 'center' }]}>
             Effortless expense sharing with friends & groups
           </Text>
         </View>
@@ -153,8 +153,8 @@ export const LoginScreen: React.FC = () => {
           >
             <Text
               style={[
-                typography.caption,
-                { color: mode === 'email' ? colors.primary : colors.textSecondary, fontWeight: '700' },
+                typography.titleMedium,
+                { color: mode === 'email' ? colors.primary : colors.textSecondary, fontSize: 15, fontWeight: '700' },
               ]}
             >
               Email Login
@@ -173,8 +173,8 @@ export const LoginScreen: React.FC = () => {
           >
             <Text
               style={[
-                typography.caption,
-                { color: mode === 'phone' ? colors.primary : colors.textSecondary, fontWeight: '700' },
+                typography.titleMedium,
+                { color: mode === 'phone' ? colors.primary : colors.textSecondary, fontSize: 15, fontWeight: '700' },
               ]}
             >
               Phone Login (OTP)
@@ -186,7 +186,7 @@ export const LoginScreen: React.FC = () => {
         {mode === 'email' ? (
           <>
             <View style={styles.inputHeaderRow}>
-              <Text style={[typography.caption, { color: colors.textSecondary }]}>
+              <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
                 EMAIL ADDRESS
               </Text>
               <TouchableOpacity
@@ -195,7 +195,7 @@ export const LoginScreen: React.FC = () => {
                   setPassword('password123');
                 }}
               >
-                <Text style={[typography.caption, { color: colors.primary, fontWeight: '600' }]}>
+                <Text style={[styles.actionLinkText, { color: colors.primary }]}>
                   Use Demo Account
                 </Text>
               </TouchableOpacity>
@@ -210,23 +210,23 @@ export const LoginScreen: React.FC = () => {
               autoCapitalize="none"
               style={[
                 styles.input,
-                typography.bodyMedium,
                 {
+                  fontSize: 16,
                   backgroundColor: colors.surface,
                   borderColor: colors.border,
                   borderRadius: borderRadius.md,
                   color: colors.textPrimary,
-                  marginBottom: 16,
+                  marginBottom: 18,
                 },
               ]}
             />
 
             <View style={styles.passwordHeader}>
-              <Text style={[typography.caption, { color: colors.textSecondary }]}>
+              <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
                 PASSWORD
               </Text>
               <TouchableOpacity onPress={() => navigation.navigate('ForgotPassword')}>
-                <Text style={[typography.caption, { color: colors.primary, fontWeight: '600' }]}>
+                <Text style={[styles.actionLinkText, { color: colors.primary }]}>
                   Forgot Password?
                 </Text>
               </TouchableOpacity>
@@ -239,7 +239,7 @@ export const LoginScreen: React.FC = () => {
                   backgroundColor: colors.surface,
                   borderColor: colors.border,
                   borderRadius: borderRadius.md,
-                  marginBottom: 16,
+                  marginBottom: 18,
                 },
               ]}
             >
@@ -251,8 +251,8 @@ export const LoginScreen: React.FC = () => {
                 secureTextEntry={!showPassword}
                 style={[
                   styles.passwordTextInput,
-                  typography.bodyMedium,
                   {
+                    fontSize: 16,
                     color: colors.textPrimary,
                   },
                 ]}
@@ -266,7 +266,7 @@ export const LoginScreen: React.FC = () => {
               >
                 <Icon
                   name={showPassword ? 'eye-off' : 'eye'}
-                  size={20}
+                  size={22}
                   color={colors.textSecondary}
                 />
               </TouchableOpacity>
@@ -276,11 +276,11 @@ export const LoginScreen: React.FC = () => {
           /* PHONE OTP LOGIN FORM */
           <>
             <View style={styles.inputHeaderRow}>
-              <Text style={[typography.caption, { color: colors.textSecondary }]}>
+              <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
                 MOBILE PHONE NUMBER
               </Text>
               <TouchableOpacity onPress={() => setPhone('+91 98765 43210')}>
-                <Text style={[typography.caption, { color: colors.primary, fontWeight: '600' }]}>
+                <Text style={[styles.actionLinkText, { color: colors.primary }]}>
                   Use Demo Number
                 </Text>
               </TouchableOpacity>
@@ -295,13 +295,13 @@ export const LoginScreen: React.FC = () => {
               autoCapitalize="none"
               style={[
                 styles.input,
-                typography.bodyMedium,
                 {
+                  fontSize: 16,
                   backgroundColor: colors.surface,
                   borderColor: colors.border,
                   borderRadius: borderRadius.md,
                   color: colors.textPrimary,
-                  marginBottom: 16,
+                  marginBottom: 18,
                 },
               ]}
             />
@@ -309,7 +309,7 @@ export const LoginScreen: React.FC = () => {
         )}
 
         {errorMsg && (
-          <Text style={[typography.caption, { color: colors.danger, marginBottom: 12 }]}>
+          <Text style={[styles.errorText, { color: colors.danger, marginBottom: 14 }]}>
             {errorMsg}
           </Text>
         )}
@@ -318,15 +318,17 @@ export const LoginScreen: React.FC = () => {
           title={mode === 'email' ? 'Sign In' : 'Get OTP Code'}
           onPress={mode === 'email' ? handleEmailLogin : handleGetOtp}
           loading={mode === 'email' ? isLoading : sendingOtp}
+          size="lg"
           style={{ marginTop: 8 }}
+          textStyle={{ fontSize: 16, fontWeight: '700' }}
         />
 
         <View style={styles.footerRow}>
-          <Text style={[typography.bodyMedium, { color: colors.textSecondary }]}>
+          <Text style={[typography.bodyLarge, { color: colors.textSecondary, fontSize: 15 }]}>
             Don't have an account?{' '}
           </Text>
           <TouchableOpacity onPress={() => navigation.navigate('Register')}>
-            <Text style={[typography.bodyMedium, { color: colors.primary, fontWeight: '700' }]}>
+            <Text style={[typography.bodyLarge, { color: colors.primary, fontSize: 15, fontWeight: '800' }]}>
               Register
             </Text>
           </TouchableOpacity>
@@ -360,27 +362,37 @@ const styles = StyleSheet.create({
   },
   tab: {
     flex: 1,
-    paddingVertical: 10,
+    paddingVertical: 12,
     alignItems: 'center',
   },
   inputHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 6,
+    marginBottom: 8,
+  },
+  inputLabel: {
+    fontSize: 13,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+  },
+  actionLinkText: {
+    fontSize: 13,
+    fontWeight: '600',
   },
   passwordHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 6,
+    alignItems: 'center',
+    marginBottom: 8,
   },
   input: {
-    height: 48,
+    height: 52,
     borderWidth: 1,
     paddingHorizontal: 16,
   },
   passwordInputContainer: {
-    height: 48,
+    height: 52,
     borderWidth: 1,
     paddingLeft: 16,
     paddingRight: 10,
@@ -393,6 +405,10 @@ const styles = StyleSheet.create({
     height: '100%',
     paddingVertical: 0,
     paddingHorizontal: 0,
+  },
+  errorText: {
+    fontSize: 13,
+    fontWeight: '600',
   },
   eyeButton: {
     padding: 6,

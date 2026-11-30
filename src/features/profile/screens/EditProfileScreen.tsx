@@ -14,6 +14,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../../app/navigation/types';
 import { useTheme } from '../../../theme';
 import { useAuthStore } from '../../../store/useAuthStore';
+import { triggerGlobalAlert } from '../../../context/AlertContext';
 import { AppHeader } from '../../../components/common/AppHeader';
 import { Button } from '../../../components/buttons/Button';
 import { Avatar } from '../../../components/avatars/Avatar';
@@ -46,12 +47,19 @@ export const EditProfileScreen: React.FC = () => {
       const res = await locationService.detectCountryAndCurrency();
       setCurrency(res.suggestedCurrency);
       repository.updateLocationCurrency(res.countryCode).catch(() => {});
-      Alert.alert(
-        'Location Detected',
-        `Country: ${res.countryName} (${res.countryCode})\nDefault currency automatically configured to ${res.suggestedCurrency} (${res.currencySymbol}).`
-      );
+      triggerGlobalAlert({
+        title: 'Location Detected',
+        message: `Country: ${res.countryName} (${res.countryCode})\nDefault currency automatically configured to ${res.suggestedCurrency} (${res.currencySymbol}).`,
+        variant: 'success',
+        confirmText: 'Great!',
+      });
     } catch {
-      Alert.alert('Location Error', 'Unable to retrieve location. Please select currency manually.');
+      triggerGlobalAlert({
+        title: 'Location Error',
+        message: 'Unable to retrieve location. Please select currency manually.',
+        variant: 'warning',
+        confirmText: 'OK',
+      });
     } finally {
       setDetectingLocation(false);
     }
@@ -59,7 +67,12 @@ export const EditProfileScreen: React.FC = () => {
 
   const handleSave = async () => {
     if (!name.trim()) {
-      Alert.alert('Validation Error', 'Name cannot be empty');
+      triggerGlobalAlert({
+        title: 'Validation Error',
+        message: 'Name cannot be empty.',
+        variant: 'warning',
+        confirmText: 'OK',
+      });
       return;
     }
     setSaving(true);

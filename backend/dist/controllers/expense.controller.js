@@ -27,6 +27,28 @@ const createExpense = async (req, res) => {
         return (0, response_js_1.sendError)(res, 'Expense title and total amount are required', 400, 'VALIDATION_ERROR');
     }
     const group = data.groupId ? store_js_1.store.findGroupById(data.groupId) : undefined;
+    const allFriends = store_js_1.store.getFriends();
+    const resolvedParticipants = (data.participants || []).map((p) => {
+        const friendMatch = allFriends.find(f => f.userId === p.userId || (p.email && f.email?.toLowerCase() === p.email.toLowerCase()));
+        const phoneCandidate = p.phoneNumber || friendMatch?.phoneNumber;
+        const emailCandidate = p.email || friendMatch?.email;
+        const matchedUser = store_js_1.store.findUserById(p.userId) ||
+            (phoneCandidate ? store_js_1.store.findUserByPhone(phoneCandidate) : undefined) ||
+            (emailCandidate ? store_js_1.store.findUserByEmail(emailCandidate) : undefined);
+        if (matchedUser) {
+            return {
+                ...p,
+                userId: matchedUser.id,
+                email: p.email || matchedUser.email,
+                phoneNumber: p.phoneNumber || matchedUser.phoneNumber,
+            };
+        }
+        return {
+            ...p,
+            email: emailCandidate,
+            phoneNumber: phoneCandidate,
+        };
+    });
     const newExpense = {
         id: `exp_${Date.now()}`,
         title: data.title.trim(),
@@ -41,7 +63,7 @@ const createExpense = async (req, res) => {
         createdBy: currentUserId,
         createdAt: new Date().toISOString(),
         splitMethod: data.splitMethod || 'EQUAL',
-        participants: data.participants || [],
+        participants: resolvedParticipants,
         commentsCount: 0,
         comments: [],
     };

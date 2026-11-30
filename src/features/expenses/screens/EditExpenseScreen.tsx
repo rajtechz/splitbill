@@ -13,6 +13,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../../app/navigation/types';
 import { useTheme } from '../../../theme';
 import { useAppStore } from '../../../store/useAppStore';
+import { triggerGlobalAlert } from '../../../context/AlertContext';
 import { useAuthStore } from '../../../store/useAuthStore';
 import { AppHeader } from '../../../components/common/AppHeader';
 import { Button } from '../../../components/buttons/Button';
@@ -84,11 +85,13 @@ export const EditExpenseScreen: React.FC = () => {
 
   useEffect(() => {
     if (expense && !isPayerOrCreator) {
-      Alert.alert(
-        'Permission Denied',
-        'You do not have permission to edit this expense. Only the member who created or paid for this expense can modify it.',
-        [{ text: 'OK', onPress: () => navigation.goBack() }]
-      );
+      triggerGlobalAlert({
+        title: 'Permission Denied',
+        message: 'You do not have permission to edit this expense. Only the member who created or paid for this expense can modify it.',
+        variant: 'danger',
+        confirmText: 'OK',
+        onConfirm: () => navigation.goBack(),
+      });
     }
   }, [expense, isPayerOrCreator, navigation]);
 
@@ -269,7 +272,12 @@ export const EditExpenseScreen: React.FC = () => {
   const toggleParticipant = (userId: string) => {
     if (includedParticipantIds.includes(userId)) {
       if (includedParticipantIds.length <= 1) {
-        Alert.alert('Required', 'At least one member must be in the split.');
+        triggerGlobalAlert({
+          title: 'Required',
+          message: 'At least one member must be in the split.',
+          variant: 'warning',
+          confirmText: 'OK',
+        });
         return;
       }
       setIncludedParticipantIds(prev => prev.filter(id => id !== userId));

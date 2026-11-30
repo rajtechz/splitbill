@@ -1,4 +1,5 @@
-import { Platform, PermissionsAndroid, Alert } from 'react-native';
+import { Platform, PermissionsAndroid } from 'react-native';
+import { triggerGlobalAlert } from '../../context/AlertContext';
 import { storage } from '../storage';
 
 const NOTIFICATIONS_PREF_KEY = '@splitmate_notifications_enabled';
@@ -60,8 +61,12 @@ export class NotificationService {
   async triggerLocalAlert(title: string, body: string): Promise<void> {
     const enabled = await this.isEnabled();
     if (!enabled) return;
-    // In dev / production UI, alert user
-    Alert.alert(title, body);
+    triggerGlobalAlert({
+      title,
+      message: body,
+      variant: 'info',
+      confirmText: 'OK',
+    });
   }
 }
 

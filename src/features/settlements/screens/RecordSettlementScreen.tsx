@@ -6,8 +6,8 @@ import {
   ScrollView,
   TouchableOpacity,
   StyleSheet,
-  Alert,
 } from 'react-native';
+import { useAlert } from '../../../context/AlertContext';
 import { useRoute, useNavigation, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../../app/navigation/types';
@@ -22,6 +22,8 @@ import { Avatar } from '../../../components/avatars/Avatar';
 import { Icon } from '../../../components/common/Icon';
 import { PaymentMethod, CurrencyCode, SettlementStatus } from '../../../types';
 import { initiateUpiTransfer } from '../../../utils/upi';
+import { ProofAttachmentPicker } from '../../../components/inputs/ProofAttachmentPicker';
+import { PickedProofFile } from '../../../services/native/proofPickerService';
 // [FUTURE UPDATE: SplitMate Digital Wallet]
 // import { useWalletStore } from '../../../store/useWalletStore';
 
@@ -36,6 +38,7 @@ export const RecordSettlementScreen: React.FC = () => {
   const route = useRoute<RecordSettlementRouteProp>();
   const navigation = useNavigation<NavigationProp>();
   const { colors, typography, spacing, borderRadius, isDark } = useTheme();
+  const { showAlert } = useAlert();
 
   const {
     preselectedGroupId,
@@ -65,55 +68,61 @@ export const RecordSettlementScreen: React.FC = () => {
   const [transactionRef, setTransactionRef] = useState('');
   const [status, setStatus] = useState<SettlementStatus>('CONFIRMED');
   const [notes, setNotes] = useState('');
+  const [proofFile, setProofFile] = useState<PickedProofFile | null>(null);
+  const [proofError, setProofError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Available people (Current user + friends + group members + expense participants)
+  // Available people (Current user + friends + group members + expense participants), deduplicated by identity
   const allPeopleMap: Record<string, { userId: string; name: string; avatarUrl?: string; upiId: string }> = {};
+  const seenNames = new Set<string>();
+
+  const addPersonUnique = (p: { userId: string; name: string; avatarUrl?: string; upiId: string }) => {
+    const cleanName = p.name?.trim().toLowerCase();
+    if (!p.userId || allPeopleMap[p.userId] || (cleanName && seenNames.has(cleanName))) {
+      return;
+    }
+    allPeopleMap[p.userId] = p;
+    if (cleanName) seenNames.add(cleanName);
+  };
 
   const myId = currentUser?.id || 'usr_me';
-  allPeopleMap[myId] = {
+  addPersonUnique({
     userId: myId,
     name: currentUser?.name || 'You',
     avatarUrl: currentUser?.avatarUrl,
     upiId: currentUser?.upiId || 'alex.johnson@okaxis',
-  };
+  });
 
   for (const f of friends) {
-    if (!allPeopleMap[f.userId]) {
-      allPeopleMap[f.userId] = {
-        userId: f.userId,
-        name: f.name,
-        avatarUrl: f.avatarUrl,
-        upiId: f.upiId || `${f.name.toLowerCase().replace(/[^a-z0-9]/g, '')}@okaxis`,
-      };
-    }
+    addPersonUnique({
+      userId: f.userId,
+      name: f.name,
+      avatarUrl: f.avatarUrl,
+      upiId: f.upiId || `${f.name.toLowerCase().replace(/[^a-z0-9]/g, '')}@okaxis`,
+    });
   }
 
   for (const g of groups) {
     for (const m of g.members) {
-      if (!allPeopleMap[m.userId]) {
-        allPeopleMap[m.userId] = {
-          userId: m.userId,
-          name: m.name,
-          avatarUrl: m.avatarUrl,
-          upiId: `${m.name.toLowerCase().replace(/[^a-z0-9]/g, '')}@okaxis`,
-        };
-      }
+      addPersonUnique({
+        userId: m.userId,
+        name: m.name,
+        avatarUrl: m.avatarUrl,
+        upiId: `${m.name.toLowerCase().replace(/[^a-z0-9]/g, '')}@okaxis`,
+      });
     }
   }
 
   const { expenses } = useAppStore.getState();
   for (const exp of expenses) {
     for (const p of exp.participants) {
-      if (!allPeopleMap[p.userId]) {
-        allPeopleMap[p.userId] = {
-          userId: p.userId,
-          name: p.name,
-          avatarUrl: p.avatarUrl,
-          upiId: `${p.name.toLowerCase().replace(/[^a-z0-9]/g, '')}@okaxis`,
-        };
-      }
+      addPersonUnique({
+        userId: p.userId,
+        name: p.name,
+        avatarUrl: p.avatarUrl,
+        upiId: `${p.name.toLowerCase().replace(/[^a-z0-9]/g, '')}@okaxis`,
+      });
     }
   }
 
@@ -136,11 +145,21 @@ export const RecordSettlementScreen: React.FC = () => {
 
   const handleLaunchUpi = async () => {
     if (parsedAmount <= 0) {
-      Alert.alert('Amount Required', 'Please enter a settlement amount first.');
+      showAlert({
+        title: 'Amount Required',
+        message: 'Please enter a settlement amount first.',
+        variant: 'warning',
+        confirmText: 'OK',
+      });
       return;
     }
     if (!effectiveUpiId) {
-      Alert.alert('UPI ID Required', 'Please enter the receiver’s UPI ID.');
+      showAlert({
+        title: 'UPI ID Required',
+        message: 'Please enter the receiver’s UPI ID.',
+        variant: 'warning',
+        confirmText: 'OK',
+      });
       return;
     }
 
@@ -166,25 +185,36 @@ export const RecordSettlementScreen: React.FC = () => {
       setErrorMsg('Payer and receiver cannot be the same person');
       return;
     }
+    if (!proofFile) {
+      setProofError(true);
+      setErrorMsg('Payment proof (screenshot, photo, PDF, or document) is mandatory to clear any debt');
+      return;
+    }
 
     /* [FUTURE UPDATE: SplitMate Digital Wallet Payment Flow]
     if (paymentMethod === 'SplitMate Wallet') {
       if (walletBalance < parsedAmount) {
-        Alert.alert(
-          'Insufficient Wallet Balance',
-          `You have ₹${walletBalance.toLocaleString('en-IN')} in your wallet, but this settlement requires ₹${parsedAmount.toLocaleString('en-IN')}. Please add funds to your wallet first.`,
-          [
+        showAlert({
+          title: 'Insufficient Wallet Balance',
+          message: `You have ₹${walletBalance.toLocaleString('en-IN')} in your wallet, but this settlement requires ₹${parsedAmount.toLocaleString('en-IN')}. Please add funds to your wallet first.`,
+          variant: 'warning',
+          buttons: [
             { text: 'Cancel', style: 'cancel' },
             { text: 'Add Money', onPress: () => navigation.navigate('Wallet') },
-          ]
-        );
+          ],
+        });
         return;
       }
 
       // Deduct from wallet
       const walletRes = await payFromWallet(parsedAmount, receiverObj?.name || 'Friend');
       if (!walletRes.success) {
-        Alert.alert('Payment Failed', walletRes.message);
+        showAlert({
+          title: 'Payment Failed',
+          message: walletRes.message,
+          variant: 'danger',
+          confirmText: 'OK',
+        });
         return;
       }
     }
@@ -210,16 +240,23 @@ export const RecordSettlementScreen: React.FC = () => {
         upiId: paymentMethod === 'UPI' ? effectiveUpiId : undefined,
         transactionReference: transactionRef.trim() || (paymentMethod === 'SplitMate Wallet' ? `WLT-${Date.now().toString().slice(-6)}` : undefined),
         notes: notes.trim() || undefined,
+        receiptUri: proofFile.uri,
+        receiptBase64: proofFile.base64,
+        receiptMimeType: proofFile.mimeType,
+        receiptFileName: proofFile.fileName,
         date: new Date().toISOString(),
       });
 
-      Alert.alert(
-        status === 'CONFIRMED' ? 'Payment Recorded & Cleared' : 'Payment Awaiting Confirmation',
-        status === 'CONFIRMED'
-          ? 'The balance has been settled and updated in your ledger.'
-          : 'Payment recorded. The receiver will see a notification to confirm receipt.',
-        [{ text: 'OK', onPress: () => navigation.goBack() }]
-      );
+      showAlert({
+        title: status === 'CONFIRMED' ? 'Payment Recorded & Cleared' : 'Payment Awaiting Confirmation',
+        message:
+          status === 'CONFIRMED'
+            ? 'The balance has been settled and updated in your ledger.'
+            : 'Payment recorded. The receiver will see a notification to confirm receipt.',
+        variant: status === 'CONFIRMED' ? 'success' : 'info',
+        confirmText: 'Done',
+        onConfirm: () => navigation.goBack(),
+      });
     } catch (e: any) {
       setErrorMsg(e.message || 'Failed to record settlement');
       setSubmitting(false);
@@ -655,6 +692,19 @@ export const RecordSettlementScreen: React.FC = () => {
             );
           })}
         </ScrollView>
+
+        {/* Mandatory Payment Proof (Screenshot / Photo / PDF / Document) */}
+        <ProofAttachmentPicker
+          value={proofFile}
+          onChange={file => {
+            setProofFile(file);
+            if (file) {
+              setProofError(false);
+              setErrorMsg(null);
+            }
+          }}
+          highlightError={proofError}
+        />
 
         {/* Notes */}
         <Text

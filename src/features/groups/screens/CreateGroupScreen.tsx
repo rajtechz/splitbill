@@ -13,6 +13,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../../app/navigation/types';
 import { useTheme } from '../../../theme';
 import { useAppStore } from '../../../store/useAppStore';
+import { triggerGlobalAlert } from '../../../context/AlertContext';
 import { useAuthStore } from '../../../store/useAuthStore';
 import { AppHeader } from '../../../components/common/AppHeader';
 import { Button } from '../../../components/buttons/Button';
@@ -55,10 +56,12 @@ export const CreateGroupScreen: React.FC = () => {
     try {
       const res = await locationService.detectCountryAndCurrency();
       setCurrency(res.suggestedCurrency);
-      Alert.alert(
-        'Location Detected',
-        `Country: ${res.countryName}\nCurrency set to ${res.suggestedCurrency} (${res.currencySymbol})`
-      );
+      triggerGlobalAlert({
+        title: 'Location Detected',
+        message: `Country: ${res.countryName}\nCurrency set to ${res.suggestedCurrency} (${res.currencySymbol})`,
+        variant: 'success',
+        confirmText: 'Great!',
+      });
     } catch {}
   };
 

@@ -30,6 +30,25 @@ export const updateApiBaseUrl = (url: string) => {
   apiClient.defaults.baseURL = url;
 };
 
+let onSessionExpiredHandler: (() => Promise<void> | void) | null = null;
+
+export const setSessionExpiredHandler = (handler: () => Promise<void> | void) => {
+  onSessionExpiredHandler = handler;
+};
+
+const triggerSessionExpired = async () => {
+  await storage.clearAuth();
+  if (onSessionExpiredHandler) {
+    try {
+      await onSessionExpiredHandler();
+    } catch (e) {
+      if (__DEV__) {
+        console.warn('Session expired handler error:', e);
+      }
+    }
+  }
+};
+
 // Request interceptor: Attach JWT token & Log in DEV
 apiClient.interceptors.request.use(
   async (requestConfig: InternalAxiosRequestConfig) => {
@@ -89,9 +108,14 @@ apiClient.interceptors.response.use(
     const originalRequest = error.config;
 
     // Avoid infinite loop if refresh endpoint itself returns 401
-    const isRefreshEndpoint = originalRequest.url?.includes('/auth/refresh-token');
+    const isRefreshEndpoint = originalRequest?.url?.includes('/auth/refresh-token');
 
-    if (error.response?.status === 401 && !originalRequest._retry && !isRefreshEndpoint) {
+    if (error.response?.status === 401 && isRefreshEndpoint) {
+      await triggerSessionExpired();
+      return Promise.reject(formatApiError(error));
+    }
+
+    if (error.response?.status === 401 && !originalRequest?._retry && !isRefreshEndpoint) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
@@ -111,7 +135,7 @@ apiClient.interceptors.response.use(
       try {
         const refreshToken = await storage.getRefreshToken();
         if (!refreshToken) {
-          throw new Error('No refresh token available');
+          throw new Error('Session expired. Please log in again.');
         }
 
         // Call backend refresh endpoint
@@ -131,8 +155,8 @@ apiClient.interceptors.response.use(
         return apiClient(originalRequest);
       } catch (refreshErr) {
         processQueue(refreshErr, null);
-        await storage.clearAuth();
-        return Promise.reject(refreshErr);
+        await triggerSessionExpired();
+        return Promise.reject(formatApiError(refreshErr));
       } finally {
         isRefreshing = false;
       }

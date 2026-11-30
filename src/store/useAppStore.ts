@@ -10,7 +10,7 @@ import {
   SimplifiedDebt,
 } from '../types';
 import { repository } from '../services/api/repository';
-import { calculateUserBalance, simplifyDebts } from '../features/balances/calculations/debtEngine';
+import { calculateUserBalance, simplifyDebts, getPeopleDebts } from '../features/balances/calculations/debtEngine';
 import { useAuthStore } from './useAuthStore';
 
 interface AppState {
@@ -91,8 +91,22 @@ export const useAppStore = create<AppState>((set, get) => ({
 
       const currentUser = useAuthStore.getState().currentUser;
       const currentUserId = currentUser?.id || 'usr_me';
-      const balance = calculateUserBalance(currentUserId, expenses, settlements, 'INR', currentUser);
-      const simplified = simplifyDebts(expenses, settlements, 'INR', currentUser);
+      const simplified = simplifyDebts(expenses, settlements, 'INR', currentUser, friends);
+      const { peopleYouOwe, peopleWhoOweYou } = getPeopleDebts(
+        expenses,
+        settlements,
+        friends,
+        groups,
+        'INR',
+        currentUser
+      );
+      const youOwe = Math.round(peopleYouOwe.reduce((sum, p) => sum + p.amount, 0) * 100) / 100;
+      const youAreOwed = Math.round(peopleWhoOweYou.reduce((sum, p) => sum + p.amount, 0) * 100) / 100;
+      const balance = {
+        totalBalance: Math.round((youAreOwed - youOwe) * 100) / 100,
+        youOwe,
+        youAreOwed,
+      };
 
       const enrichedGroups = groups.map(grp => {
         const groupExpenses = expenses.filter(e => e.groupId === grp.id);
@@ -126,6 +140,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   refreshAll: async () => {
     set({ isSyncing: true });
     try {
+      const prevNotificationIds = new Set(get().notifications.map(n => n.id));
       const [groups, friends, expenses, settlements, activities, notifications] = await Promise.all([
         repository.getGroups(),
         repository.getFriends(),
@@ -135,10 +150,39 @@ export const useAppStore = create<AppState>((set, get) => ({
         repository.getNotifications(),
       ]);
 
+      // Notify user immediately if a brand-new unread notification arrived since last sync
+      if (prevNotificationIds.size > 0) {
+        const newlyArrived = notifications.find(n => !n.read && !prevNotificationIds.has(n.id));
+        if (newlyArrived) {
+          import('../services/native/notificationService')
+            .then(({ notificationService }) => {
+              notificationService.triggerLocalAlert(
+                newlyArrived.title,
+                newlyArrived.body || newlyArrived.message || ''
+              );
+            })
+            .catch(() => {});
+        }
+      }
+
       const currentUser = useAuthStore.getState().currentUser;
       const currentUserId = currentUser?.id || 'usr_me';
-      const balance = calculateUserBalance(currentUserId, expenses, settlements, 'INR', currentUser);
-      const simplified = simplifyDebts(expenses, settlements, 'INR', currentUser);
+      const simplified = simplifyDebts(expenses, settlements, 'INR', currentUser, friends);
+      const { peopleYouOwe, peopleWhoOweYou } = getPeopleDebts(
+        expenses,
+        settlements,
+        friends,
+        groups,
+        'INR',
+        currentUser
+      );
+      const youOwe = Math.round(peopleYouOwe.reduce((sum, p) => sum + p.amount, 0) * 100) / 100;
+      const youAreOwed = Math.round(peopleWhoOweYou.reduce((sum, p) => sum + p.amount, 0) * 100) / 100;
+      const balance = {
+        totalBalance: Math.round((youAreOwed - youOwe) * 100) / 100,
+        youOwe,
+        youAreOwed,
+      };
 
       const enrichedGroups = groups.map(grp => {
         const groupExpenses = expenses.filter(e => e.groupId === grp.id);

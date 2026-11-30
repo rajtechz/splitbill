@@ -31,7 +31,7 @@ export const SettlementCard: React.FC<SettlementCardProps> = ({
 
   let formattedDate = '';
   try {
-    formattedDate = format(new Date(settlement.date), 'MMM d, yyyy');
+    formattedDate = format(new Date(settlement.date || settlement.createdAt), 'MMM d, yyyy • h:mm a');
   } catch {
     formattedDate = settlement.date;
   }
@@ -77,6 +77,18 @@ export const SettlementCard: React.FC<SettlementCardProps> = ({
             <Text style={[typography.caption, { color: colors.textMuted, marginTop: 2 }]}>
               Ref: {settlement.transactionReference}
             </Text>
+          ) : null}
+
+          {settlement.receiptUri ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}>
+              <Icon name="receipt" size={12} color={colors.primary} />
+              <Text
+                numberOfLines={1}
+                style={[typography.caption, { color: colors.primary, marginLeft: 4, fontWeight: '600' }]}
+              >
+                {settlement.receiptFileName || 'Payment proof attached'}
+              </Text>
+            </View>
           ) : null}
         </View>
 

@@ -6,9 +6,9 @@ import {
   TouchableOpacity,
   StyleSheet,
   Image,
-  Alert,
 } from 'react-native';
 import { useTheme } from '../../theme';
+import { useAlert } from '../../context/AlertContext';
 import { Icon } from '../common/Icon';
 import { imagePickerService, PRESET_AVATARS } from '../../services/native/imagePickerService';
 
@@ -24,11 +24,17 @@ export const PhotoPickerModal: React.FC<PhotoPickerModalProps> = ({
   onSelectPhoto,
 }) => {
   const { colors, typography, spacing, borderRadius, shadows } = useTheme();
+  const { showAlert } = useAlert();
 
   const handleCamera = async () => {
     const granted = await imagePickerService.requestCameraPermission();
     if (!granted) {
-      Alert.alert('Permission Required', 'Camera permission was denied. Please allow it in settings.');
+      showAlert({
+        title: 'Permission Required',
+        message: 'Camera permission was denied. Please allow it in settings.',
+        variant: 'warning',
+        confirmText: 'OK',
+      });
       return;
     }
     // Set a fresh high-res photo URL
@@ -40,7 +46,12 @@ export const PhotoPickerModal: React.FC<PhotoPickerModalProps> = ({
   const handleGallery = async () => {
     const granted = await imagePickerService.requestGalleryPermission();
     if (!granted) {
-      Alert.alert('Permission Required', 'Photo library permission was denied. Please allow it in settings.');
+      showAlert({
+        title: 'Permission Required',
+        message: 'Photo library permission was denied. Please allow it in settings.',
+        variant: 'warning',
+        confirmText: 'OK',
+      });
       return;
     }
     const galleryUri = 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop';

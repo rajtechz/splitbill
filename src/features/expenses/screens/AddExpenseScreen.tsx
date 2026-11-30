@@ -144,20 +144,26 @@ export const AddExpenseScreen: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [showContactsModal, setShowContactsModal] = useState(false);
   const [customContacts, setCustomContacts] = useState<
-    { userId: string; name: string; avatarUrl?: string }[]
+    { userId: string; name: string; avatarUrl?: string; email?: string; phoneNumber?: string }[]
   >([]);
 
   // Determine available participants
   const availableParticipants = useMemo(() => {
-    const list: { userId: string; name: string; avatarUrl?: string }[] = [];
+    const list: { userId: string; name: string; avatarUrl?: string; email?: string; phoneNumber?: string }[] = [];
     if (currentUser) {
-      list.push({ userId: currentUser.id, name: currentUser.name, avatarUrl: currentUser.avatarUrl });
+      list.push({
+        userId: currentUser.id,
+        name: currentUser.name,
+        avatarUrl: currentUser.avatarUrl,
+        email: currentUser.email,
+        phoneNumber: currentUser.phoneNumber,
+      });
     }
 
     const seenIds = new Set<string>([currentUser?.id || '']);
     const seenNames = new Set<string>([(currentUser?.name || '').toLowerCase()]);
 
-    const addUnique = (item: { userId: string; name: string; avatarUrl?: string }) => {
+    const addUnique = (item: { userId: string; name: string; avatarUrl?: string; email?: string; phoneNumber?: string }) => {
       const nameKey = item.name.trim().toLowerCase();
       if (!seenIds.has(item.userId) && !seenNames.has(nameKey)) {
         seenIds.add(item.userId);
@@ -170,18 +176,30 @@ export const AddExpenseScreen: React.FC = () => {
       const grp = groups.find(g => g.id === selectedGroupId);
       if (grp) {
         for (const m of grp.members) {
-          addUnique({ userId: m.userId, name: m.name, avatarUrl: m.avatarUrl });
+          addUnique({ userId: m.userId, name: m.name, avatarUrl: m.avatarUrl, email: m.email });
         }
       }
     } else if (preselectedFriendId) {
       const fr = friends.find(f => f.id === preselectedFriendId);
       if (fr) {
-        addUnique({ userId: fr.userId, name: fr.name, avatarUrl: fr.avatarUrl });
+        addUnique({
+          userId: fr.userId,
+          name: fr.name,
+          avatarUrl: fr.avatarUrl,
+          email: fr.email,
+          phoneNumber: fr.phoneNumber,
+        });
       }
     } else {
       // Allow adding active friends
       for (const fr of friends) {
-        addUnique({ userId: fr.userId, name: fr.name, avatarUrl: fr.avatarUrl });
+        addUnique({
+          userId: fr.userId,
+          name: fr.name,
+          avatarUrl: fr.avatarUrl,
+          email: fr.email,
+          phoneNumber: fr.phoneNumber,
+        });
       }
     }
 
@@ -199,6 +217,8 @@ export const AddExpenseScreen: React.FC = () => {
       userId: contactUserId,
       name: contact.name,
       avatarUrl: undefined,
+      email: contact.email,
+      phoneNumber: contact.phoneNumber,
     };
     setCustomContacts(prev => [...prev, newContact]);
     setIncludedParticipantIds(prev =>
@@ -214,7 +234,12 @@ export const AddExpenseScreen: React.FC = () => {
   const toggleParticipant = (userId: string) => {
     if (includedParticipantIds.includes(userId)) {
       if (includedParticipantIds.length <= 1) {
-        Alert.alert('Required', 'At least one participant must be included.');
+        showAlert({
+          title: 'Required',
+          message: 'At least one participant must be included.',
+          variant: 'warning',
+          confirmText: 'OK',
+        });
         return;
       }
       setIncludedParticipantIds(prev => prev.filter(id => id !== userId));
@@ -350,6 +375,8 @@ export const AddExpenseScreen: React.FC = () => {
           userId: uid,
           name: pObj?.name || 'Member',
           avatarUrl: pObj?.avatarUrl,
+          email: pObj?.email,
+          phoneNumber: pObj?.phoneNumber,
           paidAmount,
           shareAmount,
           netBalance: paidAmount - shareAmount,

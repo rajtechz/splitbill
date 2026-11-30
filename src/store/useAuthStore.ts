@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { User } from '../types';
 import { CURRENT_USER } from '../services/api/mockData';
 import { storage } from '../services/storage';
+import { setSessionExpiredHandler } from '../services/api/client';
 import { authService } from '../features/auth/services/authService';
 import { repository } from '../services/api/repository';
 
@@ -17,6 +18,7 @@ interface AuthState {
   login: (identifier: string, passOrOtp: string) => Promise<boolean>;
   register: (name: string, email: string, phone?: string, password?: string) => Promise<boolean>;
   logout: () => Promise<void>;
+  forceLogout: () => Promise<void>;
   updateUser: (updated: Partial<User>) => void;
   setError: (err: string | null, code?: string | null) => void;
   upgradeToPro: (plan?: 'monthly' | 'annual') => Promise<void>;
@@ -34,9 +36,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   initializeAuth: async () => {
     try {
-      const savedUser = await storage.getItem<User>(storage.STORAGE_KEYS.USER_SESSION);
-      const token = await storage.getAuthToken();
-      if (savedUser && token) {
+      const [savedUser, token, refreshToken] = await Promise.all([
+        storage.getItem<User>(storage.STORAGE_KEYS.USER_SESSION),
+        storage.getAuthToken(),
+        storage.getRefreshToken(),
+      ]);
+      if (savedUser && token && refreshToken) {
         set({
           isAuthenticated: true,
           currentUser: savedUser,
@@ -46,7 +51,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           console.log(`🔑 [AUTH] Valid token found for ${savedUser.name} (${savedUser.email}). Session active.`);
         }
       } else {
-        // No valid token or user session in storage -> stay on login screen
+        // Missing token, refresh token, or user session -> clear auth and stay on login screen
         await storage.clearAuth();
         set({
           isAuthenticated: false,
@@ -54,7 +59,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           isPro: false,
         });
         if (__DEV__) {
-          console.log('🔒 [AUTH] No active token found in storage. Redirected to Login.');
+          console.log('🔒 [AUTH] Missing token or refresh token in storage. Redirected to Login.');
         }
       }
     } catch {
@@ -164,6 +169,25 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
+  forceLogout: async () => {
+    await storage.clearAuth();
+    try {
+      const { useAppStore } = await import('./useAppStore');
+      useAppStore.getState().resetData();
+    } catch {}
+    set({
+      isAuthenticated: false,
+      currentUser: null,
+      isPro: false,
+      isLoading: false,
+      error: null,
+      errorCode: null,
+    });
+    if (__DEV__) {
+      console.log('🔒 [AUTH] Session expired or refresh token unavailable. Redirected to Login.');
+    }
+  },
+
   updateUser: (updated: Partial<User>) => {
     const cur = get().currentUser;
     if (cur) {
@@ -219,3 +243,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 }));
+
+// Automatically log out and return to Login screen when session/refresh token is missing or invalid
+setSessionExpiredHandler(() => useAuthStore.getState().forceLogout());

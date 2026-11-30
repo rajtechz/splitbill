@@ -98,6 +98,8 @@ export interface ExpenseParticipant {
   userId: string;
   name: string;
   avatarUrl?: string;
+  email?: string;
+  phoneNumber?: string;
   paidAmount: number; // How much this person paid up-front
   shareAmount: number; // How much this person is responsible for
   netBalance: number; // paidAmount - shareAmount
@@ -155,6 +157,10 @@ export interface Settlement {
   upiId?: string;
   transactionReference?: string;
   notes?: string;
+  receiptUri?: string;
+  receiptBase64?: string;
+  receiptMimeType?: string;
+  receiptFileName?: string;
   date: string;
   createdAt: string;
   confirmedAt?: string;

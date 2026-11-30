@@ -49,8 +49,13 @@ class SceneDelegate: RCTDefaultReactNativeFactoryDelegate, UIWindowSceneDelegate
   override func bundleURL() -> URL? {
     #if DEBUG
     let provider = RCTBundleURLProvider.sharedSettings()
-    provider.jsLocation = "localhost:8082"
+    #if targetEnvironment(simulator)
     return provider.jsBundleURL(forBundleRoot: "index")
+    #else
+    // On physical iPhone: connect directly to Mac Metro server on local Wi-Fi
+    provider.jsLocation = "192.168.15.8:8081"
+    return provider.jsBundleURL(forBundleRoot: "index")
+    #endif
     #else
     return Bundle.main.url(forResource: "main", withExtension: "jsbundle")
     #endif

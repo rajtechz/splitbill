@@ -1,4 +1,5 @@
-import { Linking, Alert } from 'react-native';
+import { Linking } from 'react-native';
+import { triggerGlobalAlert } from '../context/AlertContext';
 
 export interface UpiPaymentParams {
   payeeUpiId: string;
@@ -33,7 +34,12 @@ export const buildUpiUrl = ({
  */
 export const initiateUpiTransfer = async (params: UpiPaymentParams): Promise<boolean> => {
   if (!params.payeeUpiId || !params.payeeUpiId.includes('@')) {
-    Alert.alert('Invalid UPI ID', 'The receiver does not have a valid UPI ID (e.g. name@okaxis, phone@upi).');
+    triggerGlobalAlert({
+      title: 'Invalid UPI ID',
+      message: 'The receiver does not have a valid UPI ID (e.g. name@okaxis, phone@upi).',
+      variant: 'warning',
+      confirmText: 'OK',
+    });
     return false;
   }
 
@@ -46,20 +52,23 @@ export const initiateUpiTransfer = async (params: UpiPaymentParams): Promise<boo
       return true;
     } else {
       // In simulator or environments without direct UPI apps installed
-      Alert.alert(
-        'UPI App Not Found',
-        `No native UPI application (PhonePe, Google Pay, Paytm) was detected on this device/simulator.\n\nSimulated UPI Intent:\n${upiUrl}\n\nPlease transfer ₹${params.amount.toFixed(
+      triggerGlobalAlert({
+        title: 'UPI App Not Found',
+        message: `No native UPI application (PhonePe, Google Pay, Paytm) was detected on this device/simulator.\n\nPlease transfer ₹${params.amount.toFixed(
           2
-        )} to ${params.payeeUpiId} and record the transaction reference here.`,
-        [{ text: 'OK' }]
-      );
+        )} to ${params.payeeUpiId}, attach your payment proof, and record the transaction reference here.`,
+        variant: 'info',
+        confirmText: 'Got It',
+      });
       return false;
     }
   } catch {
-    Alert.alert(
-      'Manual Payment Required',
-      `Please open your banking app and transfer ₹${params.amount.toFixed(2)} to ${params.payeeUpiId}.`
-    );
+    triggerGlobalAlert({
+      title: 'Manual Payment Required',
+      message: `Please open your banking app and transfer ₹${params.amount.toFixed(2)} to ${params.payeeUpiId}.`,
+      variant: 'info',
+      confirmText: 'OK',
+    });
     return false;
   }
 };

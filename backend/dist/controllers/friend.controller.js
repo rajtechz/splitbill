@@ -15,14 +15,16 @@ const addFriend = async (req, res) => {
     if (!name || (!email && !phoneNumber)) {
         return (0, response_js_1.sendError)(res, 'Name and either email or phone are required', 400, 'VALIDATION_ERROR');
     }
+    const matchedUser = (phoneNumber ? store_js_1.store.findUserByPhone(phoneNumber) : undefined) ||
+        (email ? store_js_1.store.findUserByEmail(email) : undefined);
     const newFriend = {
         id: `f_${Date.now()}`,
-        userId: `usr_${Date.now()}`,
+        userId: matchedUser?.id || `usr_${Date.now()}`,
         name: name.trim(),
-        email: (email || `${Date.now()}@splitmate.app`).trim().toLowerCase(),
-        phoneNumber,
-        upiId,
-        avatarUrl,
+        email: (email || matchedUser?.email || `${Date.now()}@splitmate.app`).trim().toLowerCase(),
+        phoneNumber: phoneNumber || matchedUser?.phoneNumber,
+        upiId: upiId || matchedUser?.upiId,
+        avatarUrl: avatarUrl || matchedUser?.avatarUrl,
         netBalance: 0,
         createdAt: new Date().toISOString(),
     };

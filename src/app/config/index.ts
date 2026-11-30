@@ -11,14 +11,15 @@ export interface AppConfig {
 
 /**
  * BACKEND ENVIRONMENT SWITCH
- * Set to true:  Points to live production cloud server (Render + MongoDB Atlas)
- * Set to false: Points to your local machine (localhost:3000 for iOS / 10.0.2.2:3000 for Android)
+ * Set to true:  Points to live production cloud server (Render + MongoDB Atlas) — REQUIRED for real devices!
+ * Set to false: Points to local simulator (localhost:3000 for iOS simulator / 10.0.2.2:3000 for Android emulator)
  */
 export const USE_PRODUCTION_BACKEND = false;
 
 export const DEFAULT_DEV_API_URLS = {
   androidEmulator: 'http://10.0.2.2:3000/api/v1',
   iosSimulator: 'http://localhost:3000/api/v1',
+  iosDeviceLan: 'http://192.168.14.197:3000/api/v1',
   production: 'https://splitbill-backend-o2on.onrender.com/api/v1',
 };
 

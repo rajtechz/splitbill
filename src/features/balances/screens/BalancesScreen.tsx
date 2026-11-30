@@ -83,6 +83,19 @@ export const BalancesScreen: React.FC = () => {
     );
   }, [expenses, settlements, friends, groups, balanceSummary.currency, currentUser]);
 
+  const totalYouOwe = useMemo(
+    () => Math.round(peopleYouOwe.reduce((sum, p) => sum + p.amount, 0) * 100) / 100,
+    [peopleYouOwe]
+  );
+  const totalYouAreOwed = useMemo(
+    () => Math.round(peopleWhoOweYou.reduce((sum, p) => sum + p.amount, 0) * 100) / 100,
+    [peopleWhoOweYou]
+  );
+  const netTotalBalance = useMemo(
+    () => Math.round((totalYouAreOwed - totalYouOwe) * 100) / 100,
+    [totalYouAreOwed, totalYouOwe]
+  );
+
   const handleRemindPerson = async (name: string, amount: number) => {
     try {
       await Share.share({
@@ -123,9 +136,9 @@ export const BalancesScreen: React.FC = () => {
       >
         {/* Balance Card */}
         <BalanceCard
-          totalBalance={balanceSummary.totalBalance}
-          youOwe={balanceSummary.youOwe}
-          youAreOwed={balanceSummary.youAreOwed}
+          totalBalance={netTotalBalance}
+          youOwe={totalYouOwe}
+          youAreOwed={totalYouAreOwed}
           currency={balanceSummary.currency}
           style={{ marginBottom: spacing.md }}
           onPressOwe={() => setActiveTab('owe')}
@@ -392,7 +405,7 @@ export const BalancesScreen: React.FC = () => {
                   }}
                 >
                   <Text style={[typography.titleMedium, { color: colors.success, fontWeight: '800' }]}>
-                    +{formatMoney(balanceSummary.youAreOwed, balanceSummary.currency, { absolute: true })}
+                    +{formatMoney(totalYouAreOwed, balanceSummary.currency, { absolute: true })}
                   </Text>
                 </View>
               )}
@@ -496,7 +509,7 @@ export const BalancesScreen: React.FC = () => {
                   }}
                 >
                   <Text style={[typography.titleMedium, { color: colors.danger, fontWeight: '800' }]}>
-                    -{formatMoney(balanceSummary.youOwe, balanceSummary.currency, { absolute: true })}
+                    -{formatMoney(totalYouOwe, balanceSummary.currency, { absolute: true })}
                   </Text>
                 </View>
               )}

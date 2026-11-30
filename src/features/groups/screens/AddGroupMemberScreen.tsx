@@ -14,6 +14,7 @@ import { RootStackParamList } from '../../../app/navigation/types';
 import { useTheme } from '../../../theme';
 import { useAppStore } from '../../../store/useAppStore';
 import { repository } from '../../../services/api/repository';
+import { triggerGlobalAlert } from '../../../context/AlertContext';
 import { AppHeader } from '../../../components/common/AppHeader';
 import { Button } from '../../../components/buttons/Button';
 import { Avatar } from '../../../components/avatars/Avatar';
@@ -77,7 +78,12 @@ export const AddGroupMemberScreen: React.FC = () => {
 
   const handleAddCustomUser = async () => {
     if (!customName.trim() || !customEmail.trim()) {
-      Alert.alert('Required Fields', 'Please enter a name and email.');
+      triggerGlobalAlert({
+        title: 'Required Fields',
+        message: 'Please enter a name and email.',
+        variant: 'warning',
+        confirmText: 'OK',
+      });
       return;
     }
 
