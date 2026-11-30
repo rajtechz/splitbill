@@ -28,19 +28,20 @@ interface PlanOption {
 
 const PLANS: PlanOption[] = [
   {
-    id: 'annual',
-    name: 'Annual Subscription',
-    price: '₹1,499',
-    period: '/ year (approx. ₹125/mo)',
-    badge: 'SAVE 37%',
-    savings: 'Includes 7-Day Free Trial',
-  },
-  {
     id: 'monthly',
     name: 'Monthly Subscription',
-    price: '₹199',
+    price: '₹30',
     period: '/ month',
-    savings: 'Flexible, cancel anytime',
+    badge: 'POPULAR',
+    savings: '1-Month Free Trial for new users, then ₹30/mo',
+  },
+  {
+    id: 'annual',
+    name: 'Annual Subscription',
+    price: '₹299',
+    period: '/ year (approx. ₹25/mo)',
+    badge: 'SAVE 17%',
+    savings: 'Includes 1-Month Free Trial for new users',
   },
 ];
 
@@ -61,7 +62,7 @@ export const SubscriptionScreen: React.FC = () => {
   const { isPro, currentUser, upgradeToPro, downgradeToFree } = useAuthStore();
   const { showAlert } = useAlert();
 
-  const [selectedPlan, setSelectedPlan] = useState<'annual' | 'monthly'>('annual');
+  const [selectedPlan, setSelectedPlan] = useState<'annual' | 'monthly'>('monthly');
   const [upgrading, setUpgrading] = useState(false);
   const [razorpayOrder, setRazorpayOrder] = useState<RazorpayOrderResponse | null>(null);
   const [paymentModalVisible, setPaymentModalVisible] = useState(false);

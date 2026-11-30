@@ -16,7 +16,7 @@ interface AuthState {
 
   initializeAuth: () => Promise<void>;
   login: (identifier: string, passOrOtp: string) => Promise<boolean>;
-  register: (name: string, email: string, phone?: string, password?: string) => Promise<boolean>;
+  register: (name: string, email: string, phone?: string, password?: string, referralCode?: string) => Promise<boolean>;
   logout: () => Promise<void>;
   forceLogout: () => Promise<void>;
   deleteAccount: () => Promise<boolean>;
@@ -26,6 +26,13 @@ interface AuthState {
   downgradeToFree: () => Promise<void>;
   toggleProDev: () => void;
 }
+
+const isUserProActive = (user: User | null | undefined): boolean => {
+  if (!user || user.subscriptionTier !== 'pro') return false;
+  if (!user.subscriptionExpiresAt) return true;
+  const expMs = new Date(user.subscriptionExpiresAt).getTime();
+  return Number.isNaN(expMs) ? true : expMs > Date.now();
+};
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   isAuthenticated: false, // Default to unauthenticated: loads login screen unless valid token exists
@@ -46,7 +53,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         set({
           isAuthenticated: true,
           currentUser: savedUser,
-          isPro: savedUser.subscriptionTier === 'pro',
+          isPro: isUserProActive(savedUser),
         });
         if (__DEV__) {
           console.log(`🔑 [AUTH] Valid token found for ${savedUser.name} (${savedUser.email}). Session active.`);
@@ -84,7 +91,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({
         isAuthenticated: true,
         currentUser: response.user,
-        isPro: response.user.subscriptionTier === 'pro',
+        isPro: isUserProActive(response.user),
         isLoading: false,
         error: null,
         errorCode: null,
@@ -106,7 +113,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  register: async (name: string, email: string, phone?: string, password?: string) => {
+  register: async (name: string, email: string, phone?: string, password?: string, referralCode?: string) => {
     set({ isLoading: true, error: null });
     try {
       const response = await authService.register({
@@ -115,6 +122,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         phoneNumber: phone,
         password,
         defaultCurrency: 'INR',
+        referralCode: referralCode?.trim() || undefined,
       });
 
       // Store tokens and user session securely in local storage
@@ -124,7 +132,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({
         isAuthenticated: true,
         currentUser: response.user,
-        isPro: response.user.subscriptionTier === 'pro',
+        isPro: isUserProActive(response.user),
         isLoading: false,
       });
 

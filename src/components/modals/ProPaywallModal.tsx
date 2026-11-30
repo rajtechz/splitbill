@@ -153,8 +153,8 @@ export const ProPaywallModal: React.FC<ProPaywallModalProps> = ({
                 },
               ]}
             >
-              <Text style={styles.primaryBtnText}>Start 7-Day Free Trial</Text>
-              <Text style={styles.primaryBtnSub}>Then ₹1,499/year (Save 37%)</Text>
+              <Text style={styles.primaryBtnText}>Unlock SplitMate Pro</Text>
+              <Text style={styles.primaryBtnSub}>1-Month Free Trial for new users • Then ₹30/month</Text>
             </TouchableOpacity>
 
             {onNavigateToPlans ? (

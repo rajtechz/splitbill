@@ -35,6 +35,7 @@ export const RegisterScreen: React.FC = () => {
   const [email, setEmail] = useState(initialEmail);
   const [phone, setPhone] = useState(initialPhone);
   const [password, setPassword] = useState('');
+  const [referralCode, setReferralCode] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [noticeMsg, setNoticeMsg] = useState<string | null>(initialNotice);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -54,7 +55,13 @@ export const RegisterScreen: React.FC = () => {
     }
 
     setErrorMsg(null);
-    const success = await register(name.trim(), email.trim(), phone.trim() || undefined, password);
+    const success = await register(
+      name.trim(),
+      email.trim(),
+      phone.trim() || undefined,
+      password,
+      referralCode.trim() || undefined
+    );
     if (!success) {
       const err = useAuthStore.getState().error || 'Registration failed. Please try again.';
       setErrorMsg(err);
@@ -207,6 +214,29 @@ export const RegisterScreen: React.FC = () => {
             />
           </TouchableOpacity>
         </View>
+
+        <Text style={[typography.caption, { color: colors.textSecondary, marginBottom: 6 }]}>
+          REFERRAL CODE (OPTIONAL — +15 BONUS PRO DAYS)
+        </Text>
+        <TextInput
+          value={referralCode}
+          onChangeText={val => setReferralCode(val.toUpperCase())}
+          placeholder="e.g. SONU4K2P"
+          placeholderTextColor={colors.textMuted}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          style={[
+            styles.input,
+            typography.bodyMedium,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              borderRadius: borderRadius.md,
+              color: colors.textPrimary,
+              marginBottom: 16,
+            },
+          ]}
+        />
 
         {errorMsg && (
           <Text style={[typography.caption, { color: colors.danger, marginBottom: 12 }]}>

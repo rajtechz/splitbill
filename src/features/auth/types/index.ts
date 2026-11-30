@@ -22,6 +22,7 @@ export interface RegisterDto {
   password?: string;
   phoneNumber?: string;
   defaultCurrency?: string;
+  referralCode?: string;
 }
 
 export interface SendOtpDto {

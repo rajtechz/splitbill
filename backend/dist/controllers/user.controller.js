@@ -1,15 +1,17 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.deleteAccount = exports.getUserById = exports.updateLocationCurrency = exports.syncContacts = exports.uploadAvatar = exports.updateMe = exports.getMe = void 0;
+exports.applyReferral = exports.getReferralInfo = exports.deleteAccount = exports.getUserById = exports.updateLocationCurrency = exports.syncContacts = exports.uploadAvatar = exports.updateMe = exports.getMe = void 0;
 const store_js_1 = require("../data/store.js");
 const response_js_1 = require("../utils/response.js");
 const index_js_1 = require("../services/providers/index.js");
+const referral_service_js_1 = require("../services/referral.service.js");
 const getMe = async (req, res) => {
     const currentUserId = req.user?.id || 'usr_me';
-    const user = store_js_1.store.findUserById(currentUserId) || req.user;
-    if (!user) {
+    const rawUser = store_js_1.store.findUserById(currentUserId) || req.user;
+    if (!rawUser) {
         return (0, response_js_1.sendError)(res, 'User session not found', 404, 'NOT_FOUND');
     }
+    const user = (0, referral_service_js_1.ensureUserReferralCode)((0, referral_service_js_1.syncSubscriptionStatus)(rawUser));
     const { passwordHash: _, mPin: __, ...safeUser } = user;
     return (0, response_js_1.sendSuccess)(res, safeUser);
 };
@@ -97,3 +99,44 @@ const deleteAccount = async (req, res) => {
     return (0, response_js_1.sendSuccess)(res, { deleted: true }, 'Account and all related data deleted permanently');
 };
 exports.deleteAccount = deleteAccount;
+const getReferralInfo = async (req, res) => {
+    const currentUserId = req.user?.id || 'usr_me';
+    const rawUser = store_js_1.store.findUserById(currentUserId);
+    if (!rawUser) {
+        return (0, response_js_1.sendError)(res, 'User not found', 404, 'NOT_FOUND');
+    }
+    const user = (0, referral_service_js_1.ensureUserReferralCode)((0, referral_service_js_1.syncSubscriptionStatus)(rawUser));
+    return (0, response_js_1.sendSuccess)(res, {
+        referralCode: user.referralCode,
+        referredBy: user.referredBy || null,
+        referralCount: user.referralCount || 0,
+        referralEarnings: user.referralEarnings || 0,
+        rewardPerReferral: referral_service_js_1.REFERRAL_REWARD_RUPEES,
+        subscriptionTier: user.subscriptionTier || 'free',
+        subscriptionExpiresAt: user.subscriptionExpiresAt || null,
+    });
+};
+exports.getReferralInfo = getReferralInfo;
+const applyReferral = async (req, res) => {
+    const currentUserId = req.user?.id || 'usr_me';
+    const rawUser = store_js_1.store.findUserById(currentUserId);
+    if (!rawUser) {
+        return (0, response_js_1.sendError)(res, 'User not found', 404, 'NOT_FOUND');
+    }
+    const { referralCode } = req.body;
+    if (!referralCode || typeof referralCode !== 'string') {
+        return (0, response_js_1.sendError)(res, 'Referral code is required', 400, 'VALIDATION_ERROR');
+    }
+    const user = (0, referral_service_js_1.ensureUserReferralCode)(rawUser);
+    const result = (0, referral_service_js_1.applyReferralCode)(user, referralCode);
+    if (!result.success) {
+        return (0, response_js_1.sendError)(res, result.message, 400, 'REFERRAL_ERROR');
+    }
+    const { passwordHash: _, mPin: __, ...safeUser } = result.updatedUser || user;
+    return (0, response_js_1.sendSuccess)(res, {
+        message: result.message,
+        referrerName: result.referrerName,
+        user: safeUser,
+    }, result.message);
+};
+exports.applyReferral = applyReferral;

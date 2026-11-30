@@ -39,6 +39,11 @@ export interface User {
   createdAt: string;
   subscriptionTier?: SubscriptionTier;
   subscriptionExpiresAt?: string;
+  hasUsedFreeTrial?: boolean;
+  referralCode?: string;
+  referredBy?: string;
+  referralCount?: number;
+  referralEarnings?: number;
 }
 
 export interface Friend {

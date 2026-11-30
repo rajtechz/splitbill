@@ -98,6 +98,12 @@ export const authService = {
         email: data.email,
         phoneNumber: data.phoneNumber,
         defaultCurrency: (data.defaultCurrency as any) || 'INR',
+        subscriptionTier: 'pro',
+        subscriptionExpiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+        hasUsedFreeTrial: true,
+        referralCode: `SM${Math.floor(1000 + Math.random() * 9000)}`,
+        referralCount: 0,
+        referralEarnings: 0,
         createdAt: new Date().toISOString(),
       };
       const tokens = {

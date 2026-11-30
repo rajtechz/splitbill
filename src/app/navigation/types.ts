@@ -51,5 +51,6 @@ export type RootStackParamList = {
   Search: undefined;
   EditProfile: undefined;
   Subscription: { triggerFeature?: ProFeature } | undefined;
+  ReferAndEarn: undefined;
   Permissions: { isSettingsMode?: boolean } | undefined;
 };

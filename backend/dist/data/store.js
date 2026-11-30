@@ -53,6 +53,9 @@ class Store {
         // No-op: Data is directly written to MongoDB via Mongoose models
     }
     // --- Users ---
+    getUsers() {
+        return [...this.data.users];
+    }
     findUserById(id) {
         return this.data.users.find(u => u.id === id);
     }

@@ -51,6 +51,11 @@ const UserSchema = new mongoose_1.Schema({
     isBiometricsEnabled: { type: Boolean, default: false },
     subscriptionTier: { type: String, enum: ['free', 'pro'], default: 'free' },
     subscriptionExpiresAt: { type: String },
+    hasUsedFreeTrial: { type: Boolean, default: false },
+    referralCode: { type: String, index: true },
+    referredBy: { type: String },
+    referralCount: { type: Number, default: 0 },
+    referralEarnings: { type: Number, default: 0 },
     createdAt: { type: String, required: true },
     updatedAt: { type: String },
 }, { timestamps: false, versionKey: false });

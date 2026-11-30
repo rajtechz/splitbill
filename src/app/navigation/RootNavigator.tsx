@@ -37,6 +37,7 @@ import { NotificationsScreen } from '../../features/notifications/screens/Notifi
 import { SearchScreen } from '../../features/home/screens/SearchScreen';
 import { EditProfileScreen } from '../../features/profile/screens/EditProfileScreen';
 import { SubscriptionScreen } from '../../features/profile/screens/SubscriptionScreen';
+import { ReferAndEarnScreen } from '../../features/profile/screens/ReferAndEarnScreen';
 // [FUTURE UPDATE: SplitMate Digital Wallet]
 // import { WalletScreen } from '../../features/wallet/screens/WalletScreen';
 import { notificationService } from '../../services/native/notificationService';
@@ -157,6 +158,7 @@ export const RootNavigator: React.FC = () => {
             component={SubscriptionScreen}
             options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
           />
+          <Stack.Screen name="ReferAndEarn" component={ReferAndEarnScreen} />
           <Stack.Screen name="Permissions">
             {({ route, navigation }: any) => (
               <PermissionsScreen

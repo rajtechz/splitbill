@@ -204,7 +204,7 @@ export const ProfileScreen: React.FC = () => {
               {isPro ? 'SplitMate Pro Active' : 'Upgrade to SplitMate Pro'}
             </Text>
             <Text style={[typography.caption, { color: '#B8E7D3', marginTop: 2 }]}>
-              {isPro ? 'Unlimited OCR Scans, CSV Export & Pro Debt Minimizer' : '7-Day Free Trial • Save 37% with Annual'}
+              {isPro ? 'Unlimited OCR Scans, CSV Export & Pro Debt Minimizer' : '1-Month Free Trial • Then ₹30/month'}
             </Text>
           </View>
           <View style={[styles.proActionBadge, { backgroundColor: isPro ? '#239B68' : '#D4AF37' }]}>
@@ -212,6 +212,36 @@ export const ProfileScreen: React.FC = () => {
               {isPro ? 'Active' : 'Upgrade'}
             </Text>
           </View>
+        </TouchableOpacity>
+
+        {/* Refer & Earn Banner */}
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() => navigation.navigate('ReferAndEarn')}
+          style={[
+            styles.proBannerCard,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.primary,
+              borderWidth: 1,
+              borderRadius: borderRadius.lg,
+              marginTop: 12,
+              ...shadows.soft,
+            },
+          ]}
+        >
+          <View style={[styles.proBannerIcon, { backgroundColor: colors.primaryLight }]}>
+            <Icon name="share" size={20} color={colors.primary} />
+          </View>
+          <View style={{ flex: 1, marginLeft: 14 }}>
+            <Text style={[typography.titleMedium, { color: colors.textPrimary }]}>
+              Refer & Earn ₹30 Pro Credit
+            </Text>
+            <Text style={[typography.caption, { color: colors.textSecondary, marginTop: 2 }]}>
+              Invite friends & get 1 Free Month of Pro for each signup
+            </Text>
+          </View>
+          <Icon name="chevron-right" size={18} color={colors.primary} />
         </TouchableOpacity>
 
         {/* Preferences Section */}

@@ -9,6 +9,7 @@ const store_js_1 = require("../data/store.js");
 const jwt_js_1 = require("../utils/jwt.js");
 const response_js_1 = require("../utils/response.js");
 const index_js_1 = require("../services/providers/index.js");
+const referral_service_js_1 = require("../services/referral.service.js");
 const login = async (req, res) => {
     const { email, password } = req.body;
     if (!email) {
@@ -27,8 +28,9 @@ const login = async (req, res) => {
             return (0, response_js_1.sendError)(res, 'Invalid email or password', 401, 'INVALID_CREDENTIALS');
         }
     }
-    const tokens = (0, jwt_js_1.generateTokens)(user);
-    const { passwordHash: _, mPin: __, ...safeUser } = user;
+    const syncedUser = (0, referral_service_js_1.ensureUserReferralCode)((0, referral_service_js_1.syncSubscriptionStatus)(user));
+    const tokens = (0, jwt_js_1.generateTokens)(syncedUser);
+    const { passwordHash: _, mPin: __, ...safeUser } = syncedUser;
     console.log('\n======================================================');
     console.log('🔐 [AUTH API - LOGIN SUCCESS]');
     console.log(`👤 User:          ${safeUser.name} (${safeUser.email})`);
@@ -44,7 +46,7 @@ const login = async (req, res) => {
 };
 exports.login = login;
 const register = async (req, res) => {
-    const { name, email, password, phoneNumber, defaultCurrency, country } = req.body;
+    const { name, email, password, phoneNumber, defaultCurrency, country, referralCode } = req.body;
     if (!name || !email) {
         return (0, response_js_1.sendError)(res, 'Name and email are required', 400, 'VALIDATION_ERROR');
     }
@@ -54,7 +56,8 @@ const register = async (req, res) => {
         return (0, response_js_1.sendError)(res, 'An account with this email already exists. Please log in.', 409, 'USER_EXISTS');
     }
     const passwordHash = password ? bcryptjs_1.default.hashSync(password, 8) : undefined;
-    const newUser = {
+    const trialExpiresAt = new Date(Date.now() + referral_service_js_1.TRIAL_DAYS * 24 * 60 * 60 * 1000).toISOString();
+    let newUser = {
         id: `usr_${Date.now()}`,
         name: name.trim(),
         email: email.trim().toLowerCase(),
@@ -64,9 +67,21 @@ const register = async (req, res) => {
         country: country || 'IN',
         isPinEnabled: false,
         isBiometricsEnabled: false,
+        subscriptionTier: 'pro',
+        subscriptionExpiresAt: trialExpiresAt,
+        hasUsedFreeTrial: true,
+        referralCount: 0,
+        referralEarnings: 0,
         createdAt: new Date().toISOString(),
     };
     store_js_1.store.createUser(newUser);
+    newUser = (0, referral_service_js_1.ensureUserReferralCode)(newUser);
+    if (referralCode && typeof referralCode === 'string' && referralCode.trim()) {
+        const refResult = (0, referral_service_js_1.applyReferralCode)(newUser, referralCode);
+        if (refResult.success && refResult.updatedUser) {
+            newUser = refResult.updatedUser;
+        }
+    }
     const tokens = (0, jwt_js_1.generateTokens)(newUser);
     const { passwordHash: _, mPin: __, ...safeUser } = newUser;
     console.log('\n======================================================');
@@ -156,8 +171,9 @@ const verifyOtp = async (req, res) => {
         store_js_1.store.createUser(user);
         console.log(`🆕 [AUTH API] Auto-created new user for ${target} with ID: ${user.id}`);
     }
-    const tokens = (0, jwt_js_1.generateTokens)(user);
-    const { passwordHash: _, mPin: __, ...safeUser } = user;
+    const syncedUser = (0, referral_service_js_1.ensureUserReferralCode)((0, referral_service_js_1.syncSubscriptionStatus)(user));
+    const tokens = (0, jwt_js_1.generateTokens)(syncedUser);
+    const { passwordHash: _, mPin: __, ...safeUser } = syncedUser;
     console.log('\n======================================================');
     console.log('✅ [AUTH API - OTP VERIFIED & LOGGED IN]');
     console.log(`📱 Recipient:     ${target}`);
