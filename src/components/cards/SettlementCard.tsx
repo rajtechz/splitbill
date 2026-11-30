@@ -1,9 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ViewStyle } from 'react-native';
 import { useTheme } from '../../theme';
 import { Settlement } from '../../types';
 import { formatMoney } from '../../utils/money';
+import { isUserMatch } from '../../utils/userMatch';
+import { useAuthStore } from '../../store/useAuthStore';
 import { Icon } from '../common/Icon';
+import { SettlementProofModal, isPdfOrDocument, resolveProofUrl } from '../modals/SettlementProofModal';
 import { format } from 'date-fns';
 
 interface SettlementCardProps {
@@ -22,12 +25,18 @@ export const SettlementCard: React.FC<SettlementCardProps> = ({
   style,
 }) => {
   const { colors, typography, spacing, borderRadius, shadows } = useTheme();
+  const currentUser = useAuthStore(state => state.currentUser);
+  const [showProofModal, setShowProofModal] = useState(false);
 
-  const isUserPayer = settlement.payerId === currentUserId;
-  const isUserReceiver = settlement.receiverId === currentUserId;
+  const meTarget = currentUser || { id: currentUserId, userId: currentUserId };
+  const isUserPayer = isUserMatch({ userId: settlement.payerId, name: settlement.payerName }, meTarget);
+  const isUserReceiver = isUserMatch({ userId: settlement.receiverId, name: settlement.receiverName }, meTarget);
   const status = settlement.status || 'CONFIRMED';
   const isPending = status === 'PENDING';
   const isRejected = status === 'REJECTED';
+  const proofUrl = resolveProofUrl(settlement);
+  const hasProof = Boolean(proofUrl);
+  const isDoc = isPdfOrDocument(settlement, proofUrl);
 
   let formattedDate = '';
   try {
@@ -79,16 +88,27 @@ export const SettlementCard: React.FC<SettlementCardProps> = ({
             </Text>
           ) : null}
 
-          {settlement.receiptUri ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}>
-              <Icon name="receipt" size={12} color={colors.primary} />
+          {hasProof ? (
+            <TouchableOpacity
+              activeOpacity={0.75}
+              onPress={() => setShowProofModal(true)}
+              style={[
+                styles.proofPill,
+                {
+                  backgroundColor: colors.primaryLight,
+                  borderRadius: borderRadius.sm,
+                },
+              ]}
+            >
+              <Icon name={isDoc ? 'receipt' : 'image'} size={12} color={colors.primary} />
               <Text
                 numberOfLines={1}
-                style={[typography.caption, { color: colors.primary, marginLeft: 4, fontWeight: '600' }]}
+                style={[typography.caption, { color: colors.primary, marginLeft: 5, fontWeight: '700' }]}
               >
-                {settlement.receiptFileName || 'Payment proof attached'}
+                {isDoc ? 'View PDF / Receipt' : 'View Screenshot / Proof'}
               </Text>
-            </View>
+              <Icon name="chevron-right" size={12} color={colors.primary} />
+            </TouchableOpacity>
           ) : null}
         </View>
 
@@ -135,6 +155,11 @@ export const SettlementCard: React.FC<SettlementCardProps> = ({
           </TouchableOpacity>
         </View>
       )}
+      <SettlementProofModal
+        visible={showProofModal}
+        settlement={settlement}
+        onClose={() => setShowProofModal(false)}
+      />
     </View>
   );
 };
@@ -171,5 +196,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 6,
+  },
+  proofPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    marginTop: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    gap: 2,
   },
 });

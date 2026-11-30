@@ -61,14 +61,14 @@ export const ExpenseCard: React.FC<ExpenseCardProps> = ({
   const payerText = isUserMatch(topPayer, matchTarget) ? 'You paid' : `${topPayer?.name || 'Someone'} paid`;
 
   const timestampSource = expense.date || expense.createdAt;
-  let formattedDate = '';
-  let formattedTime = '';
+  let dateTimeLabel = '';
   try {
     const parsed = new Date(timestampSource);
-    formattedDate = format(parsed, 'MMM d');
-    formattedTime = format(parsed, 'h:mm a');
+    if (!Number.isNaN(parsed.getTime())) {
+      dateTimeLabel = format(parsed, 'MMM d, yyyy • h:mm a');
+    }
   } catch {
-    formattedDate = expense.date;
+    dateTimeLabel = expense.date || '';
   }
 
   return (
@@ -79,8 +79,8 @@ export const ExpenseCard: React.FC<ExpenseCardProps> = ({
         {
           backgroundColor: colors.surface,
           borderRadius: borderRadius.lg,
-          padding: spacing.md,
-          marginBottom: spacing.sm,
+          padding: spacing.md + 2,
+          marginBottom: spacing.sm + 2,
           borderWidth: 1,
           borderColor: colors.borderSubtle,
           ...shadows.soft,
@@ -89,24 +89,12 @@ export const ExpenseCard: React.FC<ExpenseCardProps> = ({
       ]}
     >
       <View style={styles.row}>
-        {/* Date & Time block */}
-        <View style={[styles.dateBlock, { backgroundColor: colors.surfaceVariant }]}>
-          <Text style={[typography.caption, { color: colors.textSecondary, fontWeight: '700', fontSize: 11 }]}>
-            {formattedDate}
-          </Text>
-          {formattedTime ? (
-            <Text style={{ color: colors.textMuted, fontSize: 9, fontWeight: '600', marginTop: 1 }}>
-              {formattedTime}
-            </Text>
-          ) : null}
-        </View>
-
         {/* Category Icon */}
         <View style={[styles.iconContainer, { backgroundColor: colors.primaryLight }]}>
-          <Icon name={getCategoryIcon(expense.category)} size={20} color={colors.primary} />
+          <Icon name={getCategoryIcon(expense.category)} size={22} color={colors.primary} />
         </View>
 
-        {/* Title & Payer */}
+        {/* Title, Payer & Date/Time */}
         <View style={styles.details}>
           <Text style={[typography.titleMedium, { color: colors.textPrimary }]} numberOfLines={1}>
             {expense.title}
@@ -115,6 +103,17 @@ export const ExpenseCard: React.FC<ExpenseCardProps> = ({
             {payerText} {formatMoney(expense.totalAmount, expense.currency)}
             {expense.groupName ? ` • ${expense.groupName}` : ''}
           </Text>
+          {dateTimeLabel ? (
+            <Text
+              numberOfLines={1}
+              style={[
+                typography.caption,
+                { color: colors.textMuted, fontSize: 10.5, marginTop: 2 },
+              ]}
+            >
+              {dateTimeLabel}
+            </Text>
+          ) : null}
         </View>
 
         {/* Your balance outcome */}

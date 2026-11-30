@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ViewStyle } from 'react-native';
+import { format } from 'date-fns';
 import { useTheme } from '../../theme';
 import { Group } from '../../types';
 import { formatMoney } from '../../utils/money';
@@ -29,6 +30,18 @@ export const GroupCard: React.FC<GroupCardProps> = ({ group, onPress, style }) =
 
   const isPositive = group.userBalance > 0;
   const isZero = Math.abs(group.userBalance) < 0.01;
+
+  let createdLabel = '';
+  if (group.createdAt) {
+    try {
+      const parsed = new Date(group.createdAt);
+      if (!Number.isNaN(parsed.getTime())) {
+        createdLabel = format(parsed, 'MMM d, yyyy • h:mm a');
+      }
+    } catch {
+      createdLabel = '';
+    }
+  }
 
   return (
     <TouchableOpacity
@@ -61,6 +74,17 @@ export const GroupCard: React.FC<GroupCardProps> = ({ group, onPress, style }) =
           <Text style={[typography.caption, { color: colors.textSecondary, marginTop: 2 }]}>
             {group.members.length} members • {group.category}
           </Text>
+          {createdLabel ? (
+            <Text
+              numberOfLines={1}
+              style={[
+                typography.caption,
+                { color: colors.textMuted, fontSize: 10.5, marginTop: 2 },
+              ]}
+            >
+              {createdLabel}
+            </Text>
+          ) : null}
         </View>
 
         {/* Balance Status */}

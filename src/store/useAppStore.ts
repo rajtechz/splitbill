@@ -263,7 +263,10 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   recordSettlement: async data => {
     const created = await repository.recordSettlement(data);
-    await get().refreshAll();
+    set(state => ({
+      settlements: [created, ...state.settlements.filter(s => s.id !== created.id)],
+    }));
+    get().refreshAll().catch(() => {});
     return created;
   },
 

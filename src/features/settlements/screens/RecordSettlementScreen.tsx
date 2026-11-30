@@ -258,7 +258,15 @@ export const RecordSettlementScreen: React.FC = () => {
         onConfirm: () => navigation.goBack(),
       });
     } catch (e: any) {
-      setErrorMsg(e.message || 'Failed to record settlement');
+      const msg = e?.response?.data?.message || e?.message || 'Failed to record settlement';
+      setErrorMsg(msg);
+      showAlert({
+        title: 'Settlement Failed',
+        message: msg,
+        variant: 'danger',
+        confirmText: 'OK',
+      });
+    } finally {
       setSubmitting(false);
     }
   };

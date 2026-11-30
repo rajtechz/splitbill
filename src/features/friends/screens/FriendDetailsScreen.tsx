@@ -21,6 +21,7 @@ import { SettlementCard } from '../../../components/cards/SettlementCard';
 import { EmptyState } from '../../../components/common/EmptyState';
 import { ConfirmationModal } from '../../../components/modals/ConfirmationModal';
 import { formatMoney } from '../../../utils/money';
+import { isUserMatch } from '../../../utils/userMatch';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 type FriendDetailsRouteProp = RouteProp<RootStackParamList, 'FriendDetails'>;
@@ -50,16 +51,18 @@ export const FriendDetailsScreen: React.FC = () => {
   // Filter shared expenses with this friend
   const sharedExpenses = expenses.filter(
     e =>
-      e.participants.some(p => p.userId === currentUser?.id) &&
-      e.participants.some(p => p.userId === friend.userId)
+      e.participants.some(p => isUserMatch(p, currentUser)) &&
+      e.participants.some(p => isUserMatch(p, friend))
   );
 
   // Filter shared settlements with this friend
-  const sharedSettlements = settlements.filter(
-    s =>
-      (s.payerId === currentUser?.id && s.receiverId === friend.userId) ||
-      (s.payerId === friend.userId && s.receiverId === currentUser?.id)
-  );
+  const sharedSettlements = settlements.filter(s => {
+    const payerIsMe = isUserMatch({ userId: s.payerId, name: s.payerName }, currentUser);
+    const receiverIsFriend = isUserMatch({ userId: s.receiverId, name: s.receiverName }, friend);
+    const payerIsFriend = isUserMatch({ userId: s.payerId, name: s.payerName }, friend);
+    const receiverIsMe = isUserMatch({ userId: s.receiverId, name: s.receiverName }, currentUser);
+    return (payerIsMe && receiverIsFriend) || (payerIsFriend && receiverIsMe);
+  });
 
   const handleRemoveFriend = async () => {
     setShowRemoveModal(false);

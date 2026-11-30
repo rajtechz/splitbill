@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { format } from 'date-fns';
 import {
   View,
   Text,
@@ -15,6 +16,7 @@ import { useAppStore } from '../../../store/useAppStore';
 import { useAuthStore } from '../../../store/useAuthStore';
 import { AppHeader } from '../../../components/common/AppHeader';
 import { ExpenseCard } from '../../../components/cards/ExpenseCard';
+import { SettlementCard } from '../../../components/cards/SettlementCard';
 import { Avatar } from '../../../components/avatars/Avatar';
 import { Icon } from '../../../components/common/Icon';
 import { EmptyState } from '../../../components/common/EmptyState';
@@ -32,10 +34,10 @@ export const GroupDetailsScreen: React.FC = () => {
   const { colors, typography, spacing, borderRadius, shadows } = useTheme();
 
   const { groupId } = route.params;
-  const { groups, expenses, settlements, deleteGroup } = useAppStore();
+  const { groups, expenses, settlements, deleteGroup, confirmSettlement, rejectSettlement } = useAppStore();
   const currentUser = useAuthStore(state => state.currentUser);
 
-  const [activeTab, setActiveTab] = useState<'expenses' | 'balances' | 'members'>('expenses');
+  const [activeTab, setActiveTab] = useState<'expenses' | 'balances' | 'settlements' | 'members'>('expenses');
   const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   const group = groups.find(g => g.id === groupId);
@@ -65,11 +67,21 @@ export const GroupDetailsScreen: React.FC = () => {
   const isNetPositive = currentGroupBalance > 0;
   const isNetZero = Math.abs(currentGroupBalance) < 0.01;
 
+  let createdMeta = '';
+  if (group.createdAt) {
+    try {
+      const d = new Date(group.createdAt);
+      if (!Number.isNaN(d.getTime())) {
+        createdMeta = ` • ${format(d, 'MMM d, h:mm a')}`;
+      }
+    } catch {}
+  }
+
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <AppHeader
         title={group.name}
-        subtitle={`${group.members.length} members • ${group.category}`}
+        subtitle={`${group.members.length} members • ${group.category}${createdMeta}`}
         showBack
         onBack={() => navigation.goBack()}
         rightAction={{
@@ -177,7 +189,7 @@ export const GroupDetailsScreen: React.FC = () => {
             { backgroundColor: colors.surface, borderBottomColor: colors.borderSubtle },
           ]}
         >
-          {(['expenses', 'balances', 'members'] as const).map(tab => {
+          {(['expenses', 'balances', 'settlements', 'members'] as const).map(tab => {
             const isSelected = activeTab === tab;
             return (
               <TouchableOpacity
@@ -189,11 +201,14 @@ export const GroupDetailsScreen: React.FC = () => {
                 ]}
               >
                 <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
                   style={[
                     typography.buttonMedium,
                     {
                       color: isSelected ? colors.primary : colors.textSecondary,
                       textTransform: 'capitalize',
+                      fontSize: 12.5,
                     },
                   ]}
                 >
@@ -201,6 +216,8 @@ export const GroupDetailsScreen: React.FC = () => {
                     ? `Expenses (${groupExpenses.length})`
                     : tab === 'balances'
                     ? 'Balances'
+                    : tab === 'settlements'
+                    ? `Paid (${groupSettlements.length})`
                     : `Members (${group.members.length})`}
                 </Text>
               </TouchableOpacity>
@@ -231,6 +248,28 @@ export const GroupDetailsScreen: React.FC = () => {
                   onAction={() =>
                     navigation.navigate('AddExpense', { preselectedGroupId: group.id })
                   }
+                />
+              )}
+            </>
+          )}
+
+          {activeTab === 'settlements' && (
+            <>
+              {groupSettlements.length > 0 ? (
+                groupSettlements.map(s => (
+                  <SettlementCard
+                    key={s.id}
+                    settlement={s}
+                    currentUserId={currentUser?.id}
+                    onConfirm={() => confirmSettlement(s.id)}
+                    onReject={() => rejectSettlement(s.id)}
+                  />
+                ))
+              ) : (
+                <EmptyState
+                  title="No settlements in this group"
+                  description="When someone pays & uploads a screenshot or PDF proof, both payer and receiver can view it here."
+                  iconName="receipt"
                 />
               )}
             </>
