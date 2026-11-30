@@ -15,6 +15,7 @@
     "backend:build": "cd backend && npm run build",
     "kill:8081": "lsof -ti:8081 | xargs kill -9 2>/dev/null || true",
     "kill:8082": "lsof -ti:8082 | xargs kill -9 2>/dev/null || true",
+    "reload": "curl -s -X POST http://localhost:8081/reload >/dev/null 2>&1; curl -s -X POST http://localhost:8082/reload >/dev/null 2>&1; echo 'Reloaded Metro on 8081 & 8082'",
     "test": "jest"
   },
   "dependencies": {
