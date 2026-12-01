@@ -5,16 +5,21 @@ const store_js_1 = require("../data/store.js");
 const response_js_1 = require("../utils/response.js");
 const balance_service_js_1 = require("../services/balance.service.js");
 const index_js_1 = require("../services/providers/index.js");
+const visibility_js_1 = require("../utils/visibility.js");
 const getExpenses = async (req, res) => {
+    const currentUserId = req.user?.id || 'usr_me';
     const { groupId } = req.query;
-    const expenses = store_js_1.store.getExpenses(groupId);
+    const expenses = store_js_1.store
+        .getExpenses(groupId)
+        .filter(e => (0, visibility_js_1.isUserInExpense)(e, currentUserId));
     return (0, response_js_1.sendSuccess)(res, expenses);
 };
 exports.getExpenses = getExpenses;
 const getExpenseById = async (req, res) => {
+    const currentUserId = req.user?.id || 'usr_me';
     const { id } = req.params;
     const expense = store_js_1.store.findExpenseById(id);
-    if (!expense) {
+    if (!expense || !(0, visibility_js_1.isUserInExpense)(expense, currentUserId)) {
         return (0, response_js_1.sendError)(res, `Expense ${id} not found`, 404, 'EXPENSE_NOT_FOUND');
     }
     return (0, response_js_1.sendSuccess)(res, expense);

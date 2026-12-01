@@ -55,6 +55,10 @@ const register = async (req, res) => {
         console.warn(`❌ [AUTH REGISTER FAILED] Email already registered: ${email}`);
         return (0, response_js_1.sendError)(res, 'An account with this email already exists. Please log in.', 409, 'USER_EXISTS');
     }
+    if (phoneNumber && store_js_1.store.findUserByPhone(phoneNumber)) {
+        console.warn(`❌ [AUTH REGISTER FAILED] Phone number already registered: ${phoneNumber}`);
+        return (0, response_js_1.sendError)(res, 'An account with this mobile number already exists. Please log in.', 409, 'PHONE_EXISTS');
+    }
     const passwordHash = password ? bcryptjs_1.default.hashSync(password, 8) : undefined;
     const trialExpiresAt = new Date(Date.now() + referral_service_js_1.TRIAL_DAYS * 24 * 60 * 60 * 1000).toISOString();
     let newUser = {

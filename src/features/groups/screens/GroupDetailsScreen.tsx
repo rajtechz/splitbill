@@ -5,6 +5,7 @@ import {
   Text,
   ScrollView,
   TouchableOpacity,
+  Share,
   StyleSheet,
   Alert,
 } from 'react-native';
@@ -14,6 +15,7 @@ import { RootStackParamList } from '../../../app/navigation/types';
 import { useTheme } from '../../../theme';
 import { useAppStore } from '../../../store/useAppStore';
 import { useAuthStore } from '../../../store/useAuthStore';
+import { apiClient } from '../../../services/api/client';
 import { AppHeader } from '../../../components/common/AppHeader';
 import { ExpenseCard } from '../../../components/cards/ExpenseCard';
 import { SettlementCard } from '../../../components/cards/SettlementCard';
@@ -281,14 +283,14 @@ export const GroupDetailsScreen: React.FC = () => {
               <Text style={[typography.h3, { color: colors.textPrimary, marginBottom: 12 }]}>
                 Member Net Positions
               </Text>
-              {group.members.map(member => {
+              {group.members.map((member, idx) => {
                 const bal = memberBalances[member.userId]?.netAmount || 0;
                 const isPositive = bal > 0;
                 const isZero = Math.abs(bal) < 0.01;
 
                 return (
                   <View
-                    key={member.userId}
+                    key={`bal-${member.userId}-${idx}`}
                     style={[
                       styles.memberBalanceCard,
                       {
@@ -385,27 +387,39 @@ export const GroupDetailsScreen: React.FC = () => {
 
           {activeTab === 'members' && (
             <>
-              {group.members.map(m => (
-                <View
-                  key={m.userId}
-                  style={[
-                    styles.memberRow,
-                    {
-                      backgroundColor: colors.surface,
-                      borderRadius: borderRadius.md,
-                      borderColor: colors.borderSubtle,
-                    },
-                  ]}
-                >
-                  <Avatar name={m.name} size={40} />
-                  <View style={{ flex: 1, marginLeft: 12 }}>
-                    <Text style={[typography.titleMedium, { color: colors.textPrimary }]}>
-                      {isUserMatch(m, currentUser) ? `${m.name} (You)` : m.name}
-                    </Text>
-                    <Text style={[typography.caption, { color: colors.textSecondary }]}>
-                      {m.email}
-                    </Text>
-                  </View>
+              {(() => {
+                const seen = new Set<string>();
+                const uniqueMembers = group.members.filter(m => {
+                  const phoneKey = m.phoneNumber?.replace(/\D/g, '').slice(-10);
+                  const idKey = m.userId;
+                  if ((idKey && seen.has(idKey)) || (phoneKey && seen.has(phoneKey))) {
+                    return false;
+                  }
+                  if (idKey) seen.add(idKey);
+                  if (phoneKey) seen.add(phoneKey);
+                  return true;
+                });
+                return uniqueMembers.map((m, idx) => (
+                  <View
+                    key={`mem-${m.userId}-${idx}`}
+                    style={[
+                      styles.memberRow,
+                      {
+                        backgroundColor: colors.surface,
+                        borderRadius: borderRadius.md,
+                        borderColor: colors.borderSubtle,
+                      },
+                    ]}
+                  >
+                    <Avatar name={m.name} size={40} />
+                    <View style={{ flex: 1, marginLeft: 12 }}>
+                      <Text style={[typography.titleMedium, { color: colors.textPrimary }]}>
+                        {isUserMatch(m, currentUser) ? `${m.name} (You)` : m.name}
+                      </Text>
+                      <Text style={[typography.caption, { color: colors.textSecondary }]}>
+                        {m.phoneNumber || m.email}
+                      </Text>
+                    </View>
                   <View
                     style={[
                       styles.roleBadge,
@@ -428,7 +442,8 @@ export const GroupDetailsScreen: React.FC = () => {
                     </Text>
                   </View>
                 </View>
-              ))}
+                ));
+              })()}
 
               <TouchableOpacity
                 activeOpacity={0.8}
@@ -445,6 +460,37 @@ export const GroupDetailsScreen: React.FC = () => {
                 <Icon name="user-plus" size={18} color={colors.primary} />
                 <Text style={[typography.buttonMedium, { color: colors.primary, marginLeft: 8 }]}>
                   Add Another Member
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={async () => {
+                  const code = group.inviteCode || group.id.slice(-6).toUpperCase();
+                  const apiBase = apiClient.defaults.baseURL || 'https://splitbill-backend-o2on.onrender.com/api/v1';
+                  const serverRoot = apiBase.replace(/\/api\/v1\/?$/, '');
+                  const inviteUrl = `${serverRoot}/join/${code}`;
+                  try {
+                    await Share.share({
+                      title: `Join "${group.name}" on SplitMate`,
+                      message: `Hey! Join my group "${group.name}" on SplitMate to split expenses together.\n\nTap this link to join:\n${inviteUrl}\n\nOr enter Invite Code: ${code}`,
+                      url: inviteUrl,
+                    });
+                  } catch {}
+                }}
+                style={[
+                  styles.addMemberBtn,
+                  {
+                    backgroundColor: colors.primaryLight,
+                    borderColor: colors.primary,
+                    borderRadius: borderRadius.md,
+                    marginTop: spacing.sm,
+                  },
+                ]}
+              >
+                <Icon name="share" size={18} color={colors.primary} />
+                <Text style={[typography.buttonMedium, { color: colors.primary, marginLeft: 8 }]}>
+                  Invite Friend via Link / Code{group.inviteCode ? ` (${group.inviteCode})` : ''}
                 </Text>
               </TouchableOpacity>
             </>

@@ -7,6 +7,7 @@ const router = (0, express_1.Router)();
 router.use(auth_middleware_js_1.requireAuth);
 router.get('/', group_controller_js_1.getGroups);
 router.post('/', group_controller_js_1.createGroup);
+router.post('/join', group_controller_js_1.joinGroupByCode);
 router.get('/:id', group_controller_js_1.getGroupById);
 router.patch('/:id', group_controller_js_1.updateGroup);
 router.delete('/:id', group_controller_js_1.deleteGroup);

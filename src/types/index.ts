@@ -65,6 +65,7 @@ export interface GroupMember {
   userId: string;
   name: string;
   email: string;
+  phoneNumber?: string;
   avatarUrl?: string;
   role: 'admin' | 'member';
   joinedAt: string;
@@ -78,6 +79,7 @@ export interface Group {
   currency: CurrencyCode;
   avatarUrl?: string;
   createdBy: string;
+  inviteCode?: string;
   createdAt: string;
   members: GroupMember[];
   totalSpending: number;
@@ -136,6 +138,7 @@ export interface Expense {
   notes?: string;
   receiptUri?: string;
   createdBy: string;
+  inviteCode?: string;
   createdAt: string;
   updatedAt?: string;
   splitMethod: SplitMethod;

@@ -79,12 +79,12 @@ export interface ISplitMateRepository {
 
 class LocalPersistentRepository implements ISplitMateRepository {
   private user: User = CURRENT_USER;
-  private groups: Group[] = [...INITIAL_GROUPS];
-  private friends: Friend[] = [...INITIAL_FRIENDS];
-  private expenses: Expense[] = [...INITIAL_EXPENSES];
-  private settlements: Settlement[] = [...INITIAL_SETTLEMENTS];
-  private activities: Activity[] = [...INITIAL_ACTIVITIES];
-  private notifications: AppNotification[] = [...INITIAL_NOTIFICATIONS];
+  private groups: Group[] = config.useMockApi ? [...INITIAL_GROUPS] : [];
+  private friends: Friend[] = config.useMockApi ? [...INITIAL_FRIENDS] : [];
+  private expenses: Expense[] = config.useMockApi ? [...INITIAL_EXPENSES] : [];
+  private settlements: Settlement[] = config.useMockApi ? [...INITIAL_SETTLEMENTS] : [];
+  private activities: Activity[] = config.useMockApi ? [...INITIAL_ACTIVITIES] : [];
+  private notifications: AppNotification[] = config.useMockApi ? [...INITIAL_NOTIFICATIONS] : [];
   private initialized = false;
 
   private async ensureInitialized() {

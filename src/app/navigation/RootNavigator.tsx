@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Linking } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { RootStackParamList } from './types';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useAppStore } from '../../store/useAppStore';
 import { useSecurityStore } from '../../store/useSecurityStore';
+import { apiClient } from '../../services/api/client';
+import { triggerGlobalAlert } from '../../context/AlertContext';
 import { BottomTabNavigator } from './BottomTabNavigator';
 import { SplashScreen } from '../../features/auth/screens/SplashScreen';
 import { PinLockScreen } from '../../features/auth/screens/PinLockScreen';
@@ -50,6 +52,55 @@ export const RootNavigator: React.FC = () => {
   const { isPinEnabled, isLocked, initializeSecurity, lock } = useSecurityStore();
   const [showSplash, setShowSplash] = useState(true);
   const [hasPermissionsOnboarded, setHasPermissionsOnboarded] = useState<boolean | null>(null);
+  const [pendingInviteCode, setPendingInviteCode] = useState<string | null>(null);
+
+  useEffect(() => {
+    const extractInviteCode = (url?: string | null): string | null => {
+      if (!url) return null;
+      const match = url.match(/(?:splitmate:\/\/join\/|\/join\/)([A-Za-z0-9]{4,12})/i);
+      return match ? match[1].toUpperCase() : null;
+    };
+
+    Linking.getInitialURL()
+      .then(url => {
+        const code = extractInviteCode(url);
+        if (code) setPendingInviteCode(code);
+      })
+      .catch(() => {});
+
+    const linkSub = Linking.addEventListener('url', ({ url }) => {
+      const code = extractInviteCode(url);
+      if (code) setPendingInviteCode(code);
+    });
+    return () => linkSub.remove();
+  }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated || !pendingInviteCode) return;
+    const codeToJoin = pendingInviteCode;
+    setPendingInviteCode(null);
+
+    (async () => {
+      try {
+        const res = await apiClient.post('/groups/join', { inviteCode: codeToJoin });
+        const joined = res.data?.data || res.data;
+        await refreshAll();
+        triggerGlobalAlert({
+          title: 'Joined Group!',
+          message: `You joined "${joined?.name || 'the group'}" via invite link.`,
+          variant: 'success',
+          confirmText: 'Great!',
+        });
+      } catch (err: any) {
+        triggerGlobalAlert({
+          title: 'Invite Link Error',
+          message: err?.response?.data?.message || err?.message || 'Could not join group from invite link.',
+          variant: 'danger',
+          confirmText: 'OK',
+        });
+      }
+    })();
+  }, [isAuthenticated, pendingInviteCode, refreshAll]);
 
   useEffect(() => {
     initializeAuth();

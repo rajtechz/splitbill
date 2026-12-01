@@ -100,6 +100,7 @@ export const CreateGroupScreen: React.FC = () => {
           userId: currentUser?.id || 'usr_me',
           name: currentUser?.name || 'Alex Johnson',
           email: currentUser?.email || 'alex@example.com',
+          phoneNumber: currentUser?.phoneNumber,
           role: 'admin',
           joinedAt: new Date().toISOString(),
         },
@@ -113,6 +114,7 @@ export const CreateGroupScreen: React.FC = () => {
             userId: fr.userId,
             name: fr.name,
             email: fr.email,
+            phoneNumber: fr.phoneNumber,
             role: 'member' as const,
             joinedAt: new Date().toISOString(),
           });
@@ -289,45 +291,54 @@ export const CreateGroupScreen: React.FC = () => {
             </Text>
           </TouchableOpacity>
         </View>
-        {friends.map(friend => {
-          const isSelected = selectedFriendIds.includes(friend.id);
-          return (
-            <TouchableOpacity
-              key={friend.id}
-              activeOpacity={0.7}
-              onPress={() => toggleFriend(friend.id)}
-              style={[
-                styles.friendRow,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: isSelected ? colors.primary : colors.borderSubtle,
-                  borderRadius: borderRadius.md,
-                },
-              ]}
-            >
-              <View style={styles.friendInfo}>
-                <Text style={[typography.titleMedium, { color: colors.textPrimary }]}>
-                  {friend.name}
-                </Text>
-                <Text style={[typography.caption, { color: colors.textSecondary }]}>
-                  {friend.email}
-                </Text>
-              </View>
-              <View
+        {(() => {
+          const seen = new Set<string>();
+          const uniqueFriends = friends.filter(f => {
+            const key = f.phoneNumber?.replace(/\D/g, '').slice(-10) || f.email?.toLowerCase() || f.userId || f.id;
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+          });
+          return uniqueFriends.map(friend => {
+            const isSelected = selectedFriendIds.includes(friend.id);
+            return (
+              <TouchableOpacity
+                key={friend.id}
+                activeOpacity={0.7}
+                onPress={() => toggleFriend(friend.id)}
                 style={[
-                  styles.checkbox,
+                  styles.friendRow,
                   {
-                    borderColor: isSelected ? colors.primary : colors.border,
-                    backgroundColor: isSelected ? colors.primary : 'transparent',
-                    borderRadius: borderRadius.xs,
+                    backgroundColor: colors.surface,
+                    borderColor: isSelected ? colors.primary : colors.borderSubtle,
+                    borderRadius: borderRadius.md,
                   },
                 ]}
               >
-                {isSelected && <Icon name="check" size={14} color="#FFFFFF" />}
-              </View>
-            </TouchableOpacity>
-          );
-        })}
+                <View style={styles.friendInfo}>
+                  <Text style={[typography.titleMedium, { color: colors.textPrimary }]}>
+                    {friend.name}
+                  </Text>
+                  <Text style={[typography.caption, { color: colors.textSecondary }]}>
+                    {friend.phoneNumber || friend.email}
+                  </Text>
+                </View>
+                <View
+                  style={[
+                    styles.checkbox,
+                    {
+                      borderColor: isSelected ? colors.primary : colors.border,
+                      backgroundColor: isSelected ? colors.primary : 'transparent',
+                      borderRadius: borderRadius.xs,
+                    },
+                  ]}
+                >
+                  {isSelected && <Icon name="check" size={14} color="#FFFFFF" />}
+                </View>
+              </TouchableOpacity>
+            );
+          });
+        })()}
 
         <Button
           title="Create Group"

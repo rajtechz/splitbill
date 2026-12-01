@@ -10,6 +10,7 @@ const path_1 = __importDefault(require("path"));
 const fs_1 = __importDefault(require("fs"));
 const index_js_1 = require("./config/index.js");
 const index_js_2 = __importDefault(require("./routes/index.js"));
+const group_controller_js_1 = require("./controllers/group.controller.js");
 const error_middleware_js_1 = require("./middleware/error.middleware.js");
 const response_js_1 = require("./utils/response.js");
 const createApp = () => {
@@ -97,6 +98,7 @@ const createApp = () => {
     };
     app.get('/health', healthCheck);
     app.get('/api/v1/health', healthCheck);
+    app.get('/join/:inviteCode', group_controller_js_1.renderGroupInvitePage);
     // Root welcome
     app.get('/', (_req, res) => {
         return res.json({

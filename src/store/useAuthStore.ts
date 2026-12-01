@@ -27,6 +27,24 @@ interface AuthState {
   toggleProDev: () => void;
 }
 
+const clearAllDeviceCachesAndStore = async () => {
+  const cacheKeys = [
+    storage.STORAGE_KEYS.GROUPS_CACHE,
+    storage.STORAGE_KEYS.EXPENSES_CACHE,
+    storage.STORAGE_KEYS.FRIENDS_CACHE,
+    storage.STORAGE_KEYS.ACTIVITIES_CACHE,
+    storage.STORAGE_KEYS.SETTLEMENTS_CACHE,
+    storage.STORAGE_KEYS.OFFLINE_MUTATION_QUEUE,
+    storage.STORAGE_KEYS.WALLET_STATE,
+    '@splitmate_custom_user_contacts',
+  ];
+  await Promise.all(cacheKeys.map(k => storage.removeItem(k)));
+  try {
+    const { useAppStore } = await import('./useAppStore');
+    useAppStore.getState().resetData();
+  } catch {}
+};
+
 const isUserProActive = (user: User | null | undefined): boolean => {
   if (!user || user.subscriptionTier !== 'pro') return false;
   if (!user.subscriptionExpiresAt) return true;
@@ -84,6 +102,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         ? await authService.loginWithEmail({ email: identifier, password: passOrOtp })
         : await authService.loginWithPhoneOtp(identifier, passOrOtp);
 
+      // Clear any previous user's cached data before saving new session
+      await clearAllDeviceCachesAndStore();
+
       // Store tokens and user session securely in local storage
       await storage.setTokens(response.tokens);
       await storage.setItem(storage.STORAGE_KEYS.USER_SESSION, response.user);
@@ -125,6 +146,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         referralCode: referralCode?.trim() || undefined,
       });
 
+      // Clear any previous user's cached data before saving new session
+      await clearAllDeviceCachesAndStore();
+
       // Store tokens and user session securely in local storage
       await storage.setTokens(response.tokens);
       await storage.setItem(storage.STORAGE_KEYS.USER_SESSION, response.user);
@@ -159,12 +183,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     } catch (err) {
       console.warn('Backend logout warning:', err);
     } finally {
-      // Clear token, refresh token, and user session from app storage
+      // Clear token, refresh token, user session, and all cached user data from device
       await storage.clearAuth();
-      try {
-        const { useAppStore } = await import('./useAppStore');
-        useAppStore.getState().resetData();
-      } catch {}
+      await clearAllDeviceCachesAndStore();
       set({
         isAuthenticated: false,
         currentUser: null,
@@ -180,10 +201,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   forceLogout: async () => {
     await storage.clearAuth();
-    try {
-      const { useAppStore } = await import('./useAppStore');
-      useAppStore.getState().resetData();
-    } catch {}
+    await clearAllDeviceCachesAndStore();
     set({
       isAuthenticated: false,
       currentUser: null,
@@ -202,20 +220,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       await repository.deleteAccount();
       await storage.clearAuth();
-      const cacheKeys = [
-        storage.STORAGE_KEYS.GROUPS_CACHE,
-        storage.STORAGE_KEYS.EXPENSES_CACHE,
-        storage.STORAGE_KEYS.FRIENDS_CACHE,
-        storage.STORAGE_KEYS.ACTIVITIES_CACHE,
-        storage.STORAGE_KEYS.SETTLEMENTS_CACHE,
-        storage.STORAGE_KEYS.OFFLINE_MUTATION_QUEUE,
-        storage.STORAGE_KEYS.WALLET_STATE,
-      ];
-      await Promise.all(cacheKeys.map(k => storage.removeItem(k)));
-      try {
-        const { useAppStore } = await import('./useAppStore');
-        useAppStore.getState().resetData();
-      } catch {}
+      await clearAllDeviceCachesAndStore();
       set({
         isAuthenticated: false,
         currentUser: null,

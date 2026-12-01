@@ -48,6 +48,7 @@ export const AddGroupMemberScreen: React.FC = () => {
       userId: `contact_${contact.id || Date.now()}`,
       name: contact.name,
       email,
+      phoneNumber: contact.phoneNumber,
       role: 'member',
       joinedAt: new Date().toISOString(),
     });
@@ -68,6 +69,7 @@ export const AddGroupMemberScreen: React.FC = () => {
       userId: friend.userId,
       name: friend.name,
       email: friend.email,
+      phoneNumber: friend.phoneNumber,
       role: 'member',
       joinedAt: new Date().toISOString(),
     });

@@ -47,7 +47,7 @@ export class ContactsService {
       return await withTimeout(
         (async () => {
           try {
-            if (NativeModules.Contacts && typeof Contacts?.checkPermission === 'function') {
+            if (typeof Contacts?.checkPermission === 'function') {
               const status = await Contacts.checkPermission();
               if (status === 'undefined') {
                 if (typeof Contacts?.requestPermission === 'function') {
@@ -81,8 +81,8 @@ export class ContactsService {
 
     let deviceContacts: PhoneContact[] = [];
     try {
-      if (NativeModules.Contacts && typeof Contacts?.getAll === 'function') {
-        const raw = await withTimeout(Contacts.getAll(), 3000, []);
+      if (typeof Contacts?.getAll === 'function') {
+        const raw = await withTimeout(Contacts.getAll(), 5000, []);
         if (raw && Array.isArray(raw)) {
           deviceContacts = raw
             .map((c: Contact) => {
