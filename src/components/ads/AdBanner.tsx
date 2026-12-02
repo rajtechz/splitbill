@@ -104,7 +104,7 @@ export const AdBanner: React.FC<AdBannerProps> = ({
         styles.wrapper,
         {
           backgroundColor: colors.surface,
-          borderTopColor: colors.borderSubtle,
+          borderBottomColor: colors.borderSubtle,
           paddingBottom: respectSafeArea ? insets.bottom : 0,
         },
       ]}
@@ -131,7 +131,7 @@ export const AdBanner: React.FC<AdBannerProps> = ({
 const styles = StyleSheet.create({
   wrapper: {
     width: '100%',
-    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
   },

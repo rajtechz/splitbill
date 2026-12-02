@@ -97,6 +97,8 @@ export const GroupDetailsScreen: React.FC = () => {
         }}
       />
 
+      <AdBanner placement="groupDetails" />
+
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 90 }}>
         {/* Group Financial Summary Banner */}
         <View
@@ -498,8 +500,6 @@ export const GroupDetailsScreen: React.FC = () => {
           )}
         </View>
       </ScrollView>
-
-      <AdBanner placement="groupDetails" respectSafeArea />
 
       {/* Delete Confirmation Modal */}
       <ConfirmationModal

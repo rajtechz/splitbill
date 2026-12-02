@@ -64,6 +64,8 @@ export const ActivityScreen: React.FC = () => {
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <AppHeader title="Activity Feed" subtitle="All recent updates across your groups & friends" />
 
+      <AdBanner placement="activity" />
+
       {/* Filter tabs */}
       <View style={styles.filterRow}>
         {(['all', 'expenses', 'settlements', 'groups'] as const).map(tab => {
@@ -166,8 +168,6 @@ export const ActivityScreen: React.FC = () => {
           />
         )}
       </ScrollView>
-
-      <AdBanner placement="activity" />
     </View>
   );
 };

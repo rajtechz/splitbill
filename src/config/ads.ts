@@ -18,11 +18,7 @@ export interface PlatformAdConfig {
  */
 export const ADMOB_APP_IDS = {
   android: 'ca-app-pub-4226608560523590~1498136574',
-  /**
-   * TODO: Replace with your real iOS App ID from AdMob Console
-   * (also update app.json -> ios_app_id and ios/SplitMate/Info.plist -> GADApplicationIdentifier).
-   */
-  ios: null as string | null,
+  ios: 'ca-app-pub-4226608560523590~3254905520',
 };
 
 export const PRODUCTION_AD_UNITS: Record<'android' | 'ios', PlatformAdConfig> = {
@@ -33,11 +29,7 @@ export const PRODUCTION_AD_UNITS: Record<'android' | 'ios', PlatformAdConfig> = 
   },
   ios: {
     appId: ADMOB_APP_IDS.ios,
-    /**
-     * TODO: Create an iOS Banner Ad Unit in AdMob Console (SplitMate iOS -> Ad units -> Add ad unit -> Banner)
-     * and paste the unit ID (ca-app-pub-xxxxxxxxxxxxxxxx/yyyyyyyyyy) here before releasing on iOS.
-     */
-    bannerUnitId: null,
+    bannerUnitId: 'ca-app-pub-4226608560523590/2973115755',
     nativeUnitId: null,
   },
 };

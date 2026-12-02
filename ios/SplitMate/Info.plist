@@ -58,7 +58,7 @@
 	<key>NSFaceIDUsageDescription</key>
 	<string>SplitMate uses Face ID and biometric authentication to quickly and securely unlock your expense ledger.</string>
 	<key>GADApplicationIdentifier</key>
-	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<string>ca-app-pub-4226608560523590~3254905520</string>
 	<key>NSUserTrackingUsageDescription</key>
 	<string>This identifier will be used to deliver personalized ads to you.</string>
 	<key>SKAdNetworkItems</key>

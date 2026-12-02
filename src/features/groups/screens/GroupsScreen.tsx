@@ -124,6 +124,8 @@ export const GroupsScreen: React.FC = () => {
         }}
       />
 
+      <AdBanner placement="groups" />
+
       {/* Search Input */}
       <View style={[styles.searchBar, { backgroundColor: colors.surfaceVariant, borderRadius: borderRadius.md }]}>
         <Icon name="search" size={18} color={colors.textSecondary} />
@@ -216,8 +218,6 @@ export const GroupsScreen: React.FC = () => {
           />
         )}
       </ScrollView>
-
-      <AdBanner placement="groups" />
 
       {/* Join Group via Invite Code Modal */}
       <Modal
