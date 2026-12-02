@@ -3,14 +3,13 @@ import {
   BarChart3,
   Check,
   ChevronDown,
-  Fingerprint,
   Globe2,
+  Lock,
   Receipt,
   ShieldCheck,
   Sparkles,
   Split,
   Users,
-  Wallet,
   Zap,
 } from "lucide-react";
 import { DownloadBadges } from "@/components/DownloadBadges";
@@ -44,15 +43,15 @@ const FEATURES = [
   },
   {
     icon: Receipt,
-    title: "Receipt Proof & OCR",
+    title: "Receipt Proofs & AI OCR",
     description:
-      "Snap and attach bill photos or UPI payment screenshots to any expense or settlement, stored securely in the cloud.",
+      "Snap and attach bill photos or UPI payment screenshots to any expense or settlement, with AI itemized Receipt OCR in SplitMate Pro.",
   },
   {
-    icon: Fingerprint,
-    title: "Biometric & PIN Lock",
+    icon: Lock,
+    title: "Encrypted Sync & Permissions",
     description:
-      "Protect your personal balances and group ledgers with Face ID, Touch ID, or a dedicated app PIN lock.",
+      "Encrypted local cache, automatic JWT token refresh, and granular control over Contacts, Camera, Location, and Notification permissions.",
   },
 ];
 
@@ -92,11 +91,11 @@ const FAQS = [
   },
   {
     q: "What is included in SplitMate Pro?",
-    a: "SplitMate Pro unlocks Receipt OCR scanning, CSV/ledger exports, Smart Debt Simplification, live multi-currency conversion, and unlimited expense history for ₹199/month or ₹1,499/year.",
+    a: "SplitMate Pro unlocks Unlimited daily expenses, AI Receipt Scanner (OCR), the Global Cross-Group Debt Simplifier, Live Foreign Currency Conversion, Excel/CSV/PDF exports, Deep History search, an ad-free experience, and a VIP Gold Profile Badge — starting with a 1-month free trial, then ₹30/month or ₹299/year (save 17%).",
   },
   {
     q: "Is my financial and contact data safe?",
-    a: "Yes. SplitMate never sells your data or shares contacts with third-party ad networks. Your app can be locked with Biometrics or PIN, and you can delete your account and data anytime from the app or our website.",
+    a: "Yes. SplitMate never sells your data or shares contacts with third-party ad networks. Local cache is encrypted, sessions use automatic token refresh, and you can permanently delete your account and data anytime from Profile → Delete Account or our website.",
   },
 ];
 
@@ -287,35 +286,35 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Wallet & Analytics Spotlight */}
+      {/* Insights, Exports & Referrals Spotlight */}
       <section className="py-16 bg-[#0E4936] text-white">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
             <div className="space-y-5">
               <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1 text-xs font-semibold text-brand-secondary-light">
-                <Wallet className="w-3.5 h-3.5" />
-                Wallet, Insights & Referrals
+                <BarChart3 className="w-3.5 h-3.5" />
+                Insights, Exports & Referrals
               </span>
               <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
                 Track every group spend with visual analytics
               </h2>
               <p className="text-sm sm:text-base text-white/80 leading-relaxed">
-                See where your group money goes across Food, Travel, Stay, and
-                Utilities. Invite friends with your referral code and earn
-                rewards right inside the SplitMate Wallet.
+                See where your group money goes across 10 expense categories
+                including Food, Groceries, Transport, Rent, Utilities, and
+                Travel. Invite friends via Refer & Earn inside the SplitMate app.
               </p>
               <ul className="space-y-2.5 text-sm text-white/90">
                 <li className="flex items-center gap-2.5">
                   <BarChart3 className="w-4 h-4 text-brand-secondary" />
-                  Category pie charts & monthly spending trends
+                  Category pie charts & monthly spending breakdowns
                 </li>
                 <li className="flex items-center gap-2.5">
                   <Zap className="w-4 h-4 text-brand-secondary" />
-                  Instant push notifications when friends add or settle bills
+                  Instant FCM push notifications when friends add or settle bills
                 </li>
                 <li className="flex items-center gap-2.5">
                   <ShieldCheck className="w-4 h-4 text-brand-secondary" />
-                  Export full group ledgers to CSV anytime
+                  Export full group ledgers to Excel, CSV & PDF (Pro)
                 </li>
               </ul>
             </div>
@@ -323,10 +322,10 @@ export default function HomePage() {
             <div className="rounded-3xl bg-white/10 border border-white/15 p-6 sm:p-8 backdrop-blur-xs">
               <div className="grid grid-cols-2 gap-4">
                 {[
-                  { label: "UPI Apps", value: "GPay, PhonePe, Paytm, BHIM" },
-                  { label: "Group Types", value: "Trip, Home, Couple, Office" },
-                  { label: "Security", value: "Biometric + App PIN Lock" },
-                  { label: "Cloud Backup", value: "Real-time Auto Sync" },
+                  { label: "Payment Methods", value: "UPI, Cash & Bank Transfer" },
+                  { label: "7 Group Types", value: "Trip, Home, Couple, Family, Friends, Office" },
+                  { label: "Data Security", value: "Encrypted Cache & Token Refresh" },
+                  { label: "Cloud Backup", value: "MongoDB Atlas & Cloudinary" },
                 ].map((card) => (
                   <div
                     key={card.label}
@@ -378,11 +377,11 @@ export default function HomePage() {
 
                 <ul className="mt-6 space-y-3 text-sm text-ink-primary">
                   {[
-                    "Equal, Exact, Percentage & Shares splitting",
+                    "Up to 4 expenses per day",
+                    "Equal, Exact, Percentage, Shares & Unequal splitting",
                     "Unlimited friends & active groups",
-                    "One-tap zero-fee UPI settlements",
-                    "Settlement proof & receipt photo attachments",
-                    "Biometric & PIN app lock",
+                    "One-tap zero-fee UPI settlements & proof attachments",
+                    "Basic cross-group debt simplifier & search",
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
                       <Check className="w-4 h-4 text-brand-primary mt-0.5 shrink-0" />
@@ -403,7 +402,7 @@ export default function HomePage() {
             {/* Pro Plan */}
             <div className="relative rounded-3xl border-2 border-brand-primary bg-surface-card p-8 shadow-xl shadow-brand-primary/10 flex flex-col justify-between">
               <span className="absolute -top-3.5 right-6 rounded-full bg-brand-primary px-3.5 py-1 text-xs font-bold text-white">
-                Most Popular
+                1-Month Free Trial
               </span>
 
               <div>
@@ -413,26 +412,27 @@ export default function HomePage() {
                 <p className="mt-1 text-sm text-ink-secondary">
                   Built for frequent travelers & large group organizers.
                 </p>
-                <div className="mt-6 flex items-baseline gap-3">
+                <div className="mt-6 flex flex-wrap items-baseline gap-3">
                   <p className="text-4xl font-extrabold text-ink-primary">
-                    ₹1,499
+                    ₹299
                     <span className="text-sm font-medium text-ink-secondary">
                       {" "}
                       / year
                     </span>
                   </p>
                   <span className="text-xs font-semibold text-brand-primary bg-brand-primary-light px-2.5 py-1 rounded-full">
-                    or ₹199/mo
+                    or ₹30/mo • Save 17%
                   </span>
                 </div>
 
                 <ul className="mt-6 space-y-3 text-sm text-ink-primary">
                   {[
-                    "Everything in SplitMate Free",
-                    "Smart Group Debt Simplification",
-                    "AI Receipt OCR Scanning",
-                    "Live Multi-Currency Converter (9 currencies)",
-                    "Unlimited Expenses & CSV Ledger Export",
+                    "Unlimited daily expenses",
+                    "AI Receipt Scanner (OCR)",
+                    "Global Cross-Group Debt Simplifier",
+                    "Live Foreign Currency Conversion (9 currencies)",
+                    "Export to Excel, CSV & PDF + Deep History search",
+                    "Ad-free experience & VIP Gold Profile Badge",
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
                       <Check className="w-4 h-4 text-brand-primary mt-0.5 shrink-0" />

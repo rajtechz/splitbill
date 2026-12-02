@@ -50,9 +50,11 @@ export default function TermsPage() {
               3. SplitMate Pro Subscriptions
             </h2>
             <p>
-              SplitMate Pro is an optional paid upgrade (₹199/month or
-              ₹1,499/year) providing Receipt OCR, Smart Debt Simplification,
-              Live Currency Conversion, and CSV Export. Subscriptions are billed
+              SplitMate Pro is an optional paid upgrade (₹30/month or
+              ₹299/year, including a 1-month free trial for eligible new users)
+              providing Unlimited daily expenses, AI Receipt Scanner (OCR),
+              Global Cross-Group Debt Simplification, Live Foreign Currency
+              Conversion, and Excel/CSV/PDF exports. Subscriptions are billed
               via Razorpay or your device&apos;s app store and can be canceled
               prior to renewal.
             </p>

@@ -133,7 +133,7 @@ export function DownloadBadges({
             <p className="text-sm text-ink-secondary leading-relaxed mb-5">
               {selectedStore === "android"
                 ? "SplitMate is built natively for Android (Android 10+) with instant UPI deep-links for Google Pay, PhonePe, Paytm, and BHIM."
-                : "SplitMate is built natively for iPhone (iOS 15+) with Face ID lock, real-time group sync, and multi-currency trip splitting."}
+                : "SplitMate is built natively for iPhone (iOS 15+) with encrypted cloud sync, real-time group balances, and multi-currency trip splitting."}
             </p>
 
             <ul className="space-y-2.5 text-sm text-ink-primary mb-6">

@@ -20,6 +20,8 @@ import { BalanceCard } from '../../../components/cards/BalanceCard';
 import { GroupCard } from '../../../components/cards/GroupCard';
 import { ExpenseCard } from '../../../components/cards/ExpenseCard';
 import { EmptyState } from '../../../components/common/EmptyState';
+import { AdBanner } from '../../../components/ads/AdBanner';
+import { useAds } from '../../../hooks/useAds';
 // [FUTURE UPDATE: SplitMate Digital Wallet]
 // import { useWalletStore } from '../../../store/useWalletStore';
 
@@ -28,6 +30,7 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 export const HomeScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<NavigationProp>();
+  const { isPlacementEnabled } = useAds();
   const { colors, typography, spacing, borderRadius = staticBorderRadius, shadows = staticShadows, isDark } = useTheme();
 
   const {
@@ -371,7 +374,7 @@ export const HomeScreen: React.FC = () => {
         )}
       </ScrollView>
 
-      {/* Floating Action Button */}
+        {/* Floating Action Button */}
       <TouchableOpacity
         activeOpacity={0.85}
         onPress={() => navigation.navigate('AddExpense', {})}
@@ -379,7 +382,7 @@ export const HomeScreen: React.FC = () => {
           styles.fab,
           {
             backgroundColor: colors.primary,
-            bottom: insets.bottom + 20,
+            bottom: insets.bottom + (isPlacementEnabled('home') ? 76 : 20),
           },
         ]}
       >
@@ -388,6 +391,8 @@ export const HomeScreen: React.FC = () => {
           Add expense
         </Text>
       </TouchableOpacity>
+
+      <AdBanner placement="home" />
     </View>
   );
 };

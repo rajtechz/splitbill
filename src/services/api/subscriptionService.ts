@@ -44,8 +44,8 @@ export const subscriptionService = {
       console.warn('⚠️ [RAZORPAY] Backend order API returned an error (likely redeploying on Render). Using instant client order fallback:', err?.message || err);
     }
 
-    // Client fallback with user verified Razorpay test keys for instant seamless testing
-    const amountInPaise = plan === 'annual' ? 149900 : 19900;
+    // Client fallback matching SubscriptionScreen & backend razorpay.service.ts
+    const amountInPaise = plan === 'annual' ? 29900 : 3000;
     return {
       orderId: `order_sim_${Date.now()}`,
       amount: amountInPaise,

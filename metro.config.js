@@ -10,6 +10,9 @@ const config = {
   server: {
     port: 8082,
   },
+  resolver: {
+    blockList: [/\/website\/.*/, /\/backend\/.*/],
+  },
 };
 
 module.exports = mergeConfig(getDefaultConfig(__dirname), config);

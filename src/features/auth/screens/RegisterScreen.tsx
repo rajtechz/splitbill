@@ -17,6 +17,7 @@ import { useAuthStore } from '../../../store/useAuthStore';
 import { Button } from '../../../components/buttons/Button';
 import { AppHeader } from '../../../components/common/AppHeader';
 import { Icon } from '../../../components/common/Icon';
+import { openPrivacyPolicy, openTermsOfService } from '../../../utils/legalLinks';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 type RegisterRouteProp = RouteProp<RootStackParamList, 'Register'>;
@@ -246,6 +247,26 @@ export const RegisterScreen: React.FC = () => {
 
         <Button title="Create Account" onPress={handleRegister} loading={isLoading} />
 
+        <View style={styles.legalNoticeRow}>
+          <Text style={[typography.caption, { color: colors.textSecondary, textAlign: 'center', lineHeight: 18 }]}>
+            By creating an account, you agree to our{' '}
+            <Text
+              onPress={openTermsOfService}
+              style={{ color: colors.primary, fontWeight: '700', textDecorationLine: 'underline' }}
+            >
+              Terms & Conditions
+            </Text>
+            {' '}and{' '}
+            <Text
+              onPress={openPrivacyPolicy}
+              style={{ color: colors.primary, fontWeight: '700', textDecorationLine: 'underline' }}
+            >
+              Privacy Policy
+            </Text>
+            .
+          </Text>
+        </View>
+
         <View style={styles.footerRow}>
           <Text style={[typography.bodyMedium, { color: colors.textSecondary }]}>
             Already have an account?{' '}
@@ -297,7 +318,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 24,
+    marginTop: 20,
+  },
+  legalNoticeRow: {
+    marginTop: 14,
+    paddingHorizontal: 8,
+    alignItems: 'center',
   },
   noticeCard: {
     flexDirection: 'row',

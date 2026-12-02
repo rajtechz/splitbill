@@ -13,6 +13,7 @@ import { AppHeader } from '../../../components/common/AppHeader';
 import { Avatar } from '../../../components/avatars/Avatar';
 import { Icon, IconName } from '../../../components/common/Icon';
 import { EmptyState } from '../../../components/common/EmptyState';
+import { AdBanner } from '../../../components/ads/AdBanner';
 import { Activity, ActivityType } from '../../../types';
 import { formatMoney } from '../../../utils/money';
 import { format } from 'date-fns';
@@ -165,6 +166,8 @@ export const ActivityScreen: React.FC = () => {
           />
         )}
       </ScrollView>
+
+      <AdBanner placement="activity" />
     </View>
   );
 };

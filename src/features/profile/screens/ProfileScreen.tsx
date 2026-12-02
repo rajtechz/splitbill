@@ -26,6 +26,7 @@ import { useSecurityStore } from '../../../store/useSecurityStore';
 import { config } from '../../../app/config';
 import { SUPPORTED_CURRENCIES } from '../../../types';
 import { repository } from '../../../services/api/repository';
+import { openPrivacyPolicy, openTermsOfService, openAccountDeletionPolicy } from '../../../utils/legalLinks';
 // [FUTURE UPDATE: SplitMate Digital Wallet]
 // import { useWalletStore } from '../../../store/useWalletStore';
 
@@ -524,6 +525,79 @@ export const ProfileScreen: React.FC = () => {
               </Text>
             </View>
             <Icon name="chevron-right" size={16} color={colors.textSecondary} />
+          </TouchableOpacity>
+        </View>
+
+        {/* Legal & Policies */}
+        <Text style={[typography.caption, { color: colors.textSecondary, marginTop: 24, marginBottom: 8 }]}>
+          LEGAL & POLICIES
+        </Text>
+
+        <View
+          style={[
+            styles.sectionCard,
+            { backgroundColor: colors.surface, borderRadius: borderRadius.lg, borderColor: colors.borderSubtle },
+          ]}
+        >
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={openPrivacyPolicy}
+            style={styles.settingRow}
+          >
+            <View style={[styles.settingIcon, { backgroundColor: colors.primaryLight }]}>
+              <Icon name="shield-check" size={18} color={colors.primary} />
+            </View>
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <Text style={[typography.titleMedium, { color: colors.textPrimary }]}>
+                Privacy Policy
+              </Text>
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>
+                Read how SplitMate protects your data
+              </Text>
+            </View>
+            <Icon name="external-link" size={16} color={colors.textSecondary} />
+          </TouchableOpacity>
+
+          <View style={[styles.divider, { backgroundColor: colors.divider }]} />
+
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={openTermsOfService}
+            style={styles.settingRow}
+          >
+            <View style={[styles.settingIcon, { backgroundColor: colors.infoLight }]}>
+              <Icon name="info" size={18} color={colors.info} />
+            </View>
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <Text style={[typography.titleMedium, { color: colors.textPrimary }]}>
+                Terms & Conditions
+              </Text>
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>
+                View SplitMate terms of service
+              </Text>
+            </View>
+            <Icon name="external-link" size={16} color={colors.textSecondary} />
+          </TouchableOpacity>
+
+          <View style={[styles.divider, { backgroundColor: colors.divider }]} />
+
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={openAccountDeletionPolicy}
+            style={styles.settingRow}
+          >
+            <View style={[styles.settingIcon, { backgroundColor: colors.dangerLight }]}>
+              <Icon name="trash" size={18} color={colors.danger} />
+            </View>
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <Text style={[typography.titleMedium, { color: colors.textPrimary }]}>
+                Account Deletion Policy
+              </Text>
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>
+                Read how account & data deletion works
+              </Text>
+            </View>
+            <Icon name="external-link" size={16} color={colors.textSecondary} />
           </TouchableOpacity>
         </View>
 

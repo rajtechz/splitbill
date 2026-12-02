@@ -22,6 +22,7 @@ import { SettlementCard } from '../../../components/cards/SettlementCard';
 import { Avatar } from '../../../components/avatars/Avatar';
 import { Icon } from '../../../components/common/Icon';
 import { EmptyState } from '../../../components/common/EmptyState';
+import { AdBanner } from '../../../components/ads/AdBanner';
 import { formatMoney } from '../../../utils/money';
 import { ConfirmationModal } from '../../../components/modals/ConfirmationModal';
 import { calculateBalances, simplifyDebts, calculateUserBalance } from '../../balances/calculations/debtEngine';
@@ -497,6 +498,8 @@ export const GroupDetailsScreen: React.FC = () => {
           )}
         </View>
       </ScrollView>
+
+      <AdBanner placement="groupDetails" respectSafeArea />
 
       {/* Delete Confirmation Modal */}
       <ConfirmationModal

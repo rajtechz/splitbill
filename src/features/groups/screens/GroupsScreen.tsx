@@ -21,6 +21,7 @@ import { AppHeader } from '../../../components/common/AppHeader';
 import { GroupCard } from '../../../components/cards/GroupCard';
 import { EmptyState } from '../../../components/common/EmptyState';
 import { Icon } from '../../../components/common/Icon';
+import { AdBanner } from '../../../components/ads/AdBanner';
 import { GroupCategory } from '../../../types';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
@@ -215,6 +216,8 @@ export const GroupsScreen: React.FC = () => {
           />
         )}
       </ScrollView>
+
+      <AdBanner placement="groups" />
 
       {/* Join Group via Invite Code Modal */}
       <Modal

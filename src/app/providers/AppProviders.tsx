@@ -6,6 +6,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { ThemeProvider, useTheme } from '../../theme';
 import { AlertProvider } from '../../context/AlertContext';
 import { storage } from '../../services/storage';
+import { AdMobService } from '../../services/AdMobService';
 import { updateConfig, DEFAULT_DEV_API_URLS, USE_PRODUCTION_BACKEND, getDefaultApiBaseUrl } from '../config';
 
 const queryClient = new QueryClient({
@@ -46,6 +47,8 @@ export const AppProviders: React.FC<{ children: React.ReactNode }> = ({ children
       }
     };
     loadPersistedConfig();
+    // Non-blocking Google Mobile Ads & UMP consent initialization
+    AdMobService.initialize().catch(() => {});
   }, []);
 
   return (

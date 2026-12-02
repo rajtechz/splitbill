@@ -57,6 +57,17 @@
 	<string>SplitMate accesses your contacts to make it easy to add friends and split group expenses.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>SplitMate uses Face ID and biometric authentication to quickly and securely unlock your expense ledger.</string>
+	<key>GADApplicationIdentifier</key>
+	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<key>NSUserTrackingUsageDescription</key>
+	<string>This identifier will be used to deliver personalized ads to you.</string>
+	<key>SKAdNetworkItems</key>
+	<array>
+		<dict>
+			<key>SKAdNetworkIdentifier</key>
+			<string>cstr6suwn9.skadnetwork</string>
+		</dict>
+	</array>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

@@ -4,6 +4,7 @@ export interface AppConfig {
   appName: string;
   appVersion: string;
   apiBaseUrl: string;
+  websiteBaseUrl: string;
   apiTimeoutMs: number;
   environment: 'development' | 'staging' | 'production';
   useMockApi: boolean;
@@ -36,6 +37,7 @@ export const config: AppConfig = {
   appName: 'SplitMate',
   appVersion: '1.0.0',
   apiBaseUrl: getDefaultApiBaseUrl(),
+  websiteBaseUrl: 'https://splitmate.app',
   apiTimeoutMs: 30000, // 30s timeout for cloud servers (Render free tier spin-up & mobile networks)
   environment: __DEV__ ? 'development' : 'production',
   useMockApi: false, // Always use live backend connected to MongoDB
