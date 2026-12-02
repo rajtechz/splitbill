@@ -24,6 +24,7 @@ import { Avatar } from '../../../components/avatars/Avatar';
 import { Icon, IconName } from '../../../components/common/Icon';
 import { ProPaywallModal } from '../../../components/modals/ProPaywallModal';
 import { ContactsPickerModal } from '../../../components/modals/ContactsPickerModal';
+import { AmountCalculatorModal } from '../../../components/modals/AmountCalculatorModal';
 import { PhoneContact } from '../../../services/native/contactsService';
 import {
   ExpenseCategory,
@@ -81,6 +82,7 @@ export const AddExpenseScreen: React.FC = () => {
   const { showAlert } = useAlert();
 
   const [showProModal, setShowProModal] = useState(false);
+  const [showCalculator, setShowCalculator] = useState(false);
   const [proTriggerFeature, setProTriggerFeature] = useState<ProFeature>('receipt_ocr');
 
   // Daily Expense Limit (Free Tier = 4/day, Pro = Unlimited)
@@ -503,15 +505,37 @@ export const AddExpenseScreen: React.FC = () => {
           <Icon name="chevron-right" size={16} color={colors.textSecondary} />
         </TouchableOpacity>
 
-        {/* Amount Input */}
-        <Text
-          style={[
-            typography.caption,
-            { color: colors.textSecondary, marginTop: spacing.md, marginBottom: 6 },
-          ]}
+        {/* Amount Input + Calculator */}
+        <View
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginTop: spacing.md,
+            marginBottom: 6,
+          }}
         >
-          TOTAL AMOUNT *
-        </Text>
+          <Text style={[typography.caption, { color: colors.textSecondary }]}>
+            TOTAL AMOUNT *
+          </Text>
+          <TouchableOpacity
+            activeOpacity={0.75}
+            onPress={() => setShowCalculator(true)}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              backgroundColor: colors.primaryLight,
+              paddingHorizontal: 10,
+              paddingVertical: 4,
+              borderRadius: borderRadius.full,
+            }}
+          >
+            <Icon name="plus" size={12} color={colors.primary} />
+            <Text style={[typography.caption, { color: colors.primary, fontWeight: '700', marginLeft: 4 }]}>
+              Calculator
+            </Text>
+          </TouchableOpacity>
+        </View>
         <AmountInput
           value={amountStr}
           onChangeText={setAmountStr}
@@ -1210,6 +1234,15 @@ export const AddExpenseScreen: React.FC = () => {
         visible={showContactsModal}
         onClose={() => setShowContactsModal(false)}
         onSelectContact={handleSelectContact}
+      />
+
+      {/* Expense Amount Calculator Modal */}
+      <AmountCalculatorModal
+        visible={showCalculator}
+        initialAmount={amountStr}
+        currency={currency}
+        onApply={val => setAmountStr(val)}
+        onClose={() => setShowCalculator(false)}
       />
     </View>
   );
