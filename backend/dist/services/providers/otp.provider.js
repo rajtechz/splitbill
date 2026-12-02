@@ -8,19 +8,22 @@
  */
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.otpProvider = exports.getOtpProvider = exports.TwilioOtpProvider = exports.MockOtpProvider = void 0;
+const redis_service_js_1 = require("../redis.service.js");
 /**
- * Mock / In-Memory OTP Provider
+ * Mock / Redis-backed OTP Provider
+ * Stores active codes in Redis with 5-minute TTL (falls back to in-memory if Redis is offline).
  * Accepts '123456' as universal test code, plus supports dynamic time-based generated codes.
  */
 class MockOtpProvider {
-    // Store active codes in memory with 5-minute expiry
-    activeOtps = new Map();
+    ttlSeconds = 300; // 5 minutes
+    getKey(target) {
+        return `otp:${target}`;
+    }
     async sendOtp(recipient) {
         const target = recipient.phone || recipient.email || 'unknown';
         // Generate 6-digit random code (dev default: 123456 fallback available)
         const dynamicCode = Math.floor(100000 + Math.random() * 900000).toString();
-        const expiresAt = Date.now() + 5 * 60 * 1000; // 5 minutes
-        this.activeOtps.set(target, { code: dynamicCode, expiresAt });
+        await redis_service_js_1.redisService.set(this.getKey(target), dynamicCode, this.ttlSeconds);
         console.log('\n======================================================');
         console.log(`🔑 [OTP Provider - MOCK] Verification Code Dispatched!`);
         console.log(`📱 Recipient:    ${target}`);
@@ -41,16 +44,13 @@ class MockOtpProvider {
         if (otp === '123456' || otp === '1234') {
             return true;
         }
-        const stored = this.activeOtps.get(target);
-        if (!stored) {
+        const key = this.getKey(target);
+        const storedCode = await redis_service_js_1.redisService.get(key);
+        if (!storedCode) {
             return false;
         }
-        if (Date.now() > stored.expiresAt) {
-            this.activeOtps.delete(target);
-            return false;
-        }
-        if (stored.code === otp) {
-            this.activeOtps.delete(target);
+        if (storedCode === otp) {
+            await redis_service_js_1.redisService.del(key);
             return true;
         }
         return false;

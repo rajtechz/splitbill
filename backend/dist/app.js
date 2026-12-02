@@ -13,6 +13,7 @@ const index_js_2 = __importDefault(require("./routes/index.js"));
 const group_controller_js_1 = require("./controllers/group.controller.js");
 const error_middleware_js_1 = require("./middleware/error.middleware.js");
 const response_js_1 = require("./utils/response.js");
+const redis_service_js_1 = require("./services/redis.service.js");
 const createApp = () => {
     const app = (0, express_1.default)();
     // Middleware
@@ -93,6 +94,7 @@ const createApp = () => {
             version: '1.0.0',
             timestamp: new Date().toISOString(),
             environment: index_js_1.config.nodeEnv,
+            redis: redis_service_js_1.redisService.isConnected() ? 'connected' : 'fallback',
             uptimeSeconds: Math.floor(process.uptime()),
         }, 'SplitMate server is healthy');
     };
